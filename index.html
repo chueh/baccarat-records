@@ -9,6 +9,8 @@
 .grid input,.grid select,.grid textarea{min-width:0;max-width:100%;width:100%}
 input[type=date]{min-width:0;width:100%;max-width:100%;display:block;appearance:none;-webkit-appearance:none}
 @media(max-width:600px){main{padding:12px}section{padding:13px}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.field{min-width:0}.grid input[type=date]{font-size:15px;padding:10px 8px}.toolbar{min-width:0}.toolbar>*{min-width:0}.history-people{min-width:0}}
+/* Mobile history cards: prevent people label from collapsing into a narrow vertical column */
+@media(max-width:600px){#historyRecords .record-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-bottom:8px}#historyRecords .record-head strong{min-width:0;overflow-wrap:anywhere}#historyRecords .record-head .history-people{grid-column:1/-1;width:100%;min-width:0;flex:none;display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.5}#historyRecords .record-head .count{justify-self:start;min-width:0}#historyRecords .record-head .togglebtn{justify-self:end}#historyRecords .record-head button{max-width:100%}}
 </style></head><body><header><div class="headtitle"><h1>♠ 牌局記錄</h1><p>V1.0</p></div><div class="staff-head"><select id="staff" aria-label="記錄人員"><option value="">人員</option></select><label class="hit"><input id="lockStaff" type="checkbox">固定</label></div></header><main>
 
 <div id="recordTab" class="tabpane active"><section><h2 class="section-title">新增記錄</h2><form id="entryForm"><div class="grid">
