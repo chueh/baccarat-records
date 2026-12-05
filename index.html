@@ -330,7 +330,7 @@ function renderProfit(){
   }));
   const roundCount=new Set(rows.filter(e=>e.countable!==false).map(e=>e.roundKey)).size;
   const sum=keys.reduce((a,[k])=>a+totals[k],0);
-  const detailRows=keys.map(([k,field])=>'<div class="profit-detail-row"><strong>'+k+'</strong><span>中獎次數：'+counts[k]+' 次</span><span>壓碼量：'+fmtNum(Math.round(turnover[k]*100)/100)+'</span></div>').join('');
+  const detailRows=keys.map(([k,field])=>'<div class="profit-detail-row"><strong>'+k+'</strong><span>'+counts[k]+' 次</span><span>'+fmtNum(Math.round(turnover[k]*100)/100)+'</span></div>').join('');
   const bigSideRecords=rows.filter(e=>Number(e.values.bigSide||0)!==0).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''))||Number(a.roundNo||0)-Number(b.roundNo||0));
   const bigSideDetail=bigSideRoundsOpen?'<div class="profit-bets"><div class="profit-bet-row"><strong>局次／桌號</strong><strong>下注金額</strong><strong>大注 EV</strong></div>'+(bigSideRecords.length?bigSideRecords.map(e=>'<div class="profit-bet-row"><span>'+(e.table?esc(e.table)+'／':'')+'第'+esc(e.roundNo)+'局</span><strong class="'+(Number(e.values.bigSide)<0?'loss':'gain')+'">'+fmtNum(Number(e.values.bigSide))+'</strong><span>'+(e.values.bigSideEv===undefined||e.values.bigSideEv===null||String(e.values.bigSideEv).trim()===''?'未提供':Number(e.values.bigSideEv).toFixed(2)+'%')+'</span></div>').join(''):'<div class="count">沒有大注莊／閒下注紀錄</div>')+'</div>':'';
   document.getElementById('profitCount').textContent=roundCount+' 局資料';
