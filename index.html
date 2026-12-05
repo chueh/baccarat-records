@@ -41,8 +41,7 @@ header .cash-head input[readonly]{background:#17243a;color:var(--green);border-c
 <div id="profitTab" class="tabpane"><section><div class="toolbar"><h2 class="section-title" style="margin:0">損益列表</h2><span class="count" id="profitCount">0 筆</span></div><div class="grid" style="margin-top:12px"><div class="field"><label for="profitPeriod">時間範圍</label><select id="profitPeriod"><option value="day">每日</option><option value="week">每週</option><option value="month">每月</option><option value="custom">自訂義</option></select></div><div class="field"><label for="profitAnchor">日期</label><input id="profitAnchor" type="date"></div><div class="field" id="profitCustomStartWrap" style="display:none"><label for="profitCustomStart">開始日期</label><input id="profitCustomStart" type="date"></div><div class="field" id="profitCustomEndWrap" style="display:none"><label for="profitCustomEnd">結束日期</label><input id="profitCustomEnd" type="date"></div><div class="field"><label for="profitStaff">記錄人員</label><select id="profitStaff"><option value="">全部人員</option></select></div></div><div id="profitSummary" style="margin-top:12px"></div></section></div>
 <div id="importTab" class="tabpane active"><section>
   <div class="toolbar"><h2 class="section-title" style="margin:0">固定格式文字匯入</h2><span class="count">解析後直接寫入歷史紀錄</span></div>
-  <p class="footnote">貼上一筆完整紀錄。系統會擷取桌號、牌面、位置、記錄員推桌、BP 損益及 EV；「余」只作核對參考，不會另存欄位。</p>
-  <div class="field"><label for="importRawText">原始文字</label><textarea id="importRawText" rows="15" style="min-height:260px" placeholder="小玩家上桌：涂100000，罗100000&#10;桌號：g1&#10;目标：黑桃7&#10;缝：里面平外面漏白&#10;範本：105&#10;估：105&#10;停：100&#10;出：104出&#10;推桌：-3000&#10;余：97000&#10;同桌人員：小罗&#10;&#10;BP:一铭&#10;上桌：700000&#10;小6: +660000&#10;大6:0&#10;小7: 0&#10;大7:0&#10;7殺6:-15000&#10;莊/閒：&#10;庄闲ev：-9.8%&#10;下桌：1145000"></textarea></div>
+  <div class="field"><div class="toolbar" style="justify-content:flex-end;margin-bottom:6px"><button class="secondary small" type="button" id="importPasteBtn">貼上文字</button></div><textarea id="importRawText" rows="15" style="min-height:260px" placeholder="小玩家上桌：涂100000，罗100000&#10;桌號：g1&#10;目标：黑桃7&#10;缝：里面平外面漏白&#10;範本：105&#10;估：105&#10;停：100&#10;出：104出&#10;推桌：-3000&#10;余：97000&#10;同桌人員：小罗&#10;&#10;BP:一铭&#10;上桌：700000&#10;小6: +660000&#10;大6:0&#10;小7: 0&#10;大7:0&#10;7殺6:-15000&#10;莊/閒：&#10;庄闲ev：-9.8%&#10;下桌：1145000"></textarea></div>
   <div class="grid" style="margin-top:10px">
     <div class="field"><label for="importBpStaff">BP 人員（選擇阿涂所屬的 BP 人員）</label><select id="importBpStaff"><option value="">請選擇 BP</option></select></div>
     <div class="field"><label for="importReviewer">同桌人員（僅供歷史紀錄參考，不再進行覆核）</label><select id="importReviewer"><option value="">請選擇覆核人員</option></select></div>
@@ -981,6 +980,22 @@ function importSetMessage(message, isError=false) {
   el.textContent = message;
   el.style.color = isError ? '#ff8585' : 'var(--muted)';
 }
+document.getElementById('importPasteBtn').addEventListener('click', async () => {
+  const input = document.getElementById('importRawText');
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      throw new Error('目前瀏覽器不支援直接讀取剪貼簿，請使用 HTTPS 網址或 localhost，並允許剪貼簿權限。');
+    }
+    const text = await navigator.clipboard.readText();
+    if (!text.trim()) throw new Error('剪貼簿目前沒有文字內容。');
+    input.value = text;
+    input.focus();
+    importSetMessage('已從剪貼簿貼上文字。');
+  } catch (e) {
+    importSetMessage('貼上失敗：' + (e.message || e) + '；也可以在文字框內按 Ctrl+V。', true);
+  }
+});
+
 document.getElementById('importParseBtn').addEventListener('click', async () => {
   try {
     if (!currentStaffId) throw new Error('請先登入，再使用文字匯入');
