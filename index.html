@@ -23,9 +23,11 @@ header .cash-head input[readonly]{background:#17243a;color:var(--green);border-c
 @media(max-width:520px){header{flex-wrap:wrap}header .headtitle{flex:0 0 auto}header .cash-head{order:3;flex:1 1 100%;max-width:none}header .cash-item{width:50%}header .cash-head input{width:100%;height:36px}header .staff-head{margin-left:auto}}
 
 @media(max-width:520px){header{gap:6px;padding:10px 9px}header .headtitle{flex:1;min-width:0}header h1{font-size:17px!important}header .staff-head{gap:4px;max-width:none!important}#staffRefresh{display:none!important}header .staff-head label.hit{display:none!important}.current-staff-display{max-width:66px;min-width:46px;padding:5px 6px;font-size:12px}#signOutBtn{padding:6px 7px!important;font-size:12px!important}}
+/* V11: hide legacy record-entry and review workflow */
+#recordTab,#reviewTab,.tabbar .tab[data-tab="recordTab"],.tabbar .tab[data-tab="reviewTab"],#reviewNotification{display:none!important}
 </style></head><body class="auth-pending"><div style="display:none" aria-hidden="true"><input id="sheetUrl"><button id="saveUrl"></button><pre id="scriptCode"></pre><button id="copyScript"></button></div><div id="authGate" style="position:fixed;inset:0;z-index:9999;background:#080d17;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto"><section style="width:min(100%,420px);margin:auto"><h2 class="section-title">牌局記錄｜帳號登入</h2><div id="authLogin"><label for="authAccount">KXM 帳號</label><div style="display:flex;align-items:stretch;gap:0;margin-bottom:10px"><span style="display:flex;align-items:center;padding:0 13px;background:#17243a;border:1px solid #344760;border-right:0;border-radius:10px 0 0 10px;color:var(--gold);font-weight:700;white-space:nowrap">KXM-</span><input id="authAccount" autocomplete="username" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="輸入後面數字" style="border-radius:0 10px 10px 0;min-width:0"></div><label style="display:flex;align-items:center;gap:8px;color:var(--txt);font-size:13px;margin:2px 0 10px"><input id="rememberAccount" type="checkbox" style="width:18px;height:18px;min-height:auto;padding:0;accent-color:var(--green)">記住帳號</label><label for="authPassword" style="margin-top:12px">6 位數密碼</label><input id="authPassword" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="輸入 6 位數密碼"><div class="actions"><button id="authLoginBtn" class="primary" type="button">登入</button><button id="showRegisterBtn" class="secondary" type="button">註冊帳號</button></div></div><div id="authRegister" style="display:none"><label for="regAccount">KXM 帳號（只需輸入後面 4 位數字）</label><div style="display:flex;align-items:stretch;gap:0;margin-bottom:4px"><span style="display:flex;align-items:center;padding:0 13px;background:#17243a;border:1px solid #344760;border-right:0;border-radius:10px 0 0 10px;color:var(--gold);font-weight:700;white-space:nowrap">KXM-</span><input id="regAccount" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="輸入 4 位數字" autocomplete="username" style="border-radius:0 10px 10px 0;min-width:0"></div><div style="font-size:12px;color:var(--muted);margin:0 0 10px">帳號必須且只能輸入 4 位數字，例如 KXM-1234。</div><label for="regNickname" style="margin-top:10px">暱稱 ID</label><input id="regNickname" placeholder="2–24 個字元"><label for="regPassword" style="margin-top:10px">6 位數密碼</label><input id="regPassword" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"><label for="regPassword2" style="margin-top:10px">確認密碼</label><input id="regPassword2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"><div class="actions"><button id="registerBtn" class="primary" type="button">建立帳號</button><button id="showLoginBtn" class="secondary" type="button">返回登入</button></div></div><p id="authMessage" class="footnote" aria-live="polite"></p><p class="footnote">登入後會自動識別記錄人員；不需要手動選擇自己的姓名。</p></section></div><header><div class="headtitle"><h1>♠ 牌局記錄</h1></div><div class="cash-head" aria-label="本日金額"><div class="cash-item"><label for="cashStartingAmount">上桌金額</label><input id="cashStartingAmount" type="text" inputmode="numeric" value="100,000" placeholder="上桌金額" aria-label="上桌金額" title="上桌金額（可修改）"></div><div class="cash-item"><label for="cashCurrentAmount">目前金額</label><input id="cashCurrentAmount" type="text" value="100,000" placeholder="目前金額" readonly aria-label="目前金額" title="目前金額（依已完成歷史紀錄計算，不可修改）"></div></div><div class="staff-head"><select id="staff" aria-label="記錄人員"><option value="">人員</option></select><span id="currentStaffDisplay" class="current-staff-display">未登入</span><button type="button" id="staffRefresh" class="secondary small" title="重新載入人員名單" style="min-height:34px;padding:5px 8px">↻</button><button type="button" id="signOutBtn" class="secondary small" title="登出" style="min-height:34px;padding:5px 8px">登出</button><span id="reviewNotification" class="review-notification" aria-live="polite" style="display:none">0</span><label class="hit"><input id="lockStaff" type="checkbox">固定</label></div></header><main>
 
-<div id="recordTab" class="tabpane active"><section><h2 class="section-title">新增記錄</h2><form id="entryForm"><div class="grid">
+<div id="recordTab" class="tabpane"><section><h2 class="section-title">新增記錄</h2><form id="entryForm"><div class="grid">
 <div class="field"><label for="reviewerAssigned">覆核人員</label><div class="hitrow"><select id="reviewerAssigned" style="flex:1"><option value="">未指定</option></select><label class="hit" style="white-space:nowrap"><input type="checkbox" id="lockReviewer">固定</label></div></div><div class="field"><label for="table">桌號</label><input id="table" placeholder="例如：12" autocomplete="off"></div>
 <div class="field full"><label>撲克牌花色與點數（選擇點數後加入牌面）</label><div class="cardpick"><div><label for="suit">花色</label><select id="suit"><option value="♠">♠ 黑桃</option><option value="♥">♥ 紅心</option><option value="♦">♦ 方塊</option><option value="♣">♣ 梅花</option></select></div><div><label for="rank">點數</label><select id="rank"><option>A</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>J</option><option>Q</option><option>K</option></select></div></div><div id="cardchips" class="cards"></div></div>
 <div class="field"><label for="template">範本</label><input id="template" placeholder="輸入範本" autocomplete="off"></div><div class="field"><label for="align">平縫/加減幾張</label><input id="align" placeholder="例如：平縫、+2、-3" autocomplete="off"></div><div class="field"><label for="estimatedStop">預估位置</label><input id="estimatedStop" type="text" inputmode="text" placeholder="輸入預估位置" autocomplete="off"></div><div class="field"><label for="playPosition">停牌位置</label><input id="playPosition" type="text" inputmode="text" placeholder="輸入停牌位置" autocomplete="off"></div><div class="field"><label for="stop">實際出現位置</label><input id="stop" placeholder="輸入位置" autocomplete="off"></div>
@@ -37,7 +39,20 @@ header .cash-head input[readonly]{background:#17243a;color:var(--green);border-c
 </div>
 <div id="historyTab" class="tabpane"><section><div class="toolbar"><h2 class="section-title" style="margin:0">已上傳歷史紀錄</h2><div style="display:flex;align-items:center;gap:8px"><span class="count" id="historyCount">0 筆</span><button class="secondary small" id="historyExportSheets" title="僅限管理員匯出全部歷史紀錄至 Google Sheets" style="display:none">匯出 Google Sheets</button><button class="secondary small" id="historyRefresh" title="重新讀取雲端歷史紀錄">↻ 重整</button></div></div><div class="grid" style="margin-top:12px"><div class="field"><label for="historyPeriod">時間範圍</label><select id="historyPeriod"><option value="day">每日</option><option value="week">每週</option><option value="month">每月</option><option value="custom">自訂義</option></select></div><div class="field"><label for="historyAnchor">日期</label><input id="historyAnchor" type="date"></div><div class="field" id="historyCustomStartWrap" style="display:none"><label for="historyCustomStart">開始日期</label><input id="historyCustomStart" type="date"></div><div class="field" id="historyCustomEndWrap" style="display:none"><label for="historyCustomEnd">結束日期</label><input id="historyCustomEnd" type="date"></div><div class="field"><label for="historyStaff">記錄人員</label><select id="historyStaff"><option value="">全部人員</option></select></div></div><div class="actions"><button class="secondary" id="historyExpandAll">全部展開</button><button class="secondary" id="historyCollapseAll">全部隱藏</button></div><div id="historyRecords"></div><div class="toolbar" style="margin-top:12px"><span class="count" id="historyPageInfo"></span><div class="actions" style="margin-top:0"><button class="secondary small" id="historyPrev">上一頁</button><button class="secondary small" id="historyNext">下一頁</button></div></div></section></div>
 <div id="profitTab" class="tabpane"><section><div class="toolbar"><h2 class="section-title" style="margin:0">損益列表</h2><span class="count" id="profitCount">0 筆</span></div><div class="grid" style="margin-top:12px"><div class="field"><label for="profitPeriod">時間範圍</label><select id="profitPeriod"><option value="day">每日</option><option value="week">每週</option><option value="month">每月</option><option value="custom">自訂義</option></select></div><div class="field"><label for="profitAnchor">日期</label><input id="profitAnchor" type="date"></div><div class="field" id="profitCustomStartWrap" style="display:none"><label for="profitCustomStart">開始日期</label><input id="profitCustomStart" type="date"></div><div class="field" id="profitCustomEndWrap" style="display:none"><label for="profitCustomEnd">結束日期</label><input id="profitCustomEnd" type="date"></div><div class="field"><label for="profitStaff">記錄人員</label><select id="profitStaff"><option value="">全部人員</option></select></div></div><div id="profitSummary" style="margin-top:12px"></div></section></div>
-</main><nav class="tabbar bottom iosbar" aria-label="主要分頁"><button class="tab active" data-tab="recordTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7h-6v7H3z"/></svg><span>記錄頁</span></button><button class="tab" data-tab="reviewTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l2 2h3v15H4V6h3z"/><path d="M8 11h8M8 15h5M8 8h8"/><path d="m15 17 2 2 4-4"/></svg><span>覆核</span></button><button class="tab" data-tab="historyTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>歷史紀錄</span></button><button class="tab" data-tab="profitTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 5-7"/><path d="M16 6h3v3"/></svg><span>損益列表</span></button></nav><script>
+<div id="importTab" class="tabpane active"><section>
+  <div class="toolbar"><h2 class="section-title" style="margin:0">固定格式文字匯入</h2><span class="count">解析後直接寫入歷史紀錄</span></div>
+  <p class="footnote">貼上一筆完整紀錄。系統會擷取桌號、牌面、位置、記錄員推桌、BP 損益及 EV；「余」只作核對參考，不會另存欄位。</p>
+  <div class="field"><label for="importRawText">原始文字</label><textarea id="importRawText" rows="15" style="min-height:260px" placeholder="小玩家上桌：涂100000，罗100000&#10;桌號：g1&#10;目标：黑桃7&#10;缝：里面平外面漏白&#10;範本：105&#10;估：105&#10;停：100&#10;出：104出&#10;推桌：-3000&#10;余：97000&#10;同桌人員：小罗&#10;&#10;BP:一铭&#10;上桌：700000&#10;小6: +660000&#10;大6:0&#10;小7: 0&#10;大7:0&#10;7殺6:-15000&#10;莊/閒：&#10;庄闲ev：-9.8%&#10;下桌：1145000"></textarea></div>
+  <div class="grid" style="margin-top:10px">
+    <div class="field"><label for="importBpStaff">BP 人員（選擇阿涂所屬的 BP 人員）</label><select id="importBpStaff"><option value="">請選擇 BP</option></select></div>
+    <div class="field"><label for="importReviewer">同桌人員（僅供歷史紀錄參考，不再進行覆核）</label><select id="importReviewer"><option value="">請選擇覆核人員</option></select></div>
+  </div>
+  <div class="actions"><button class="secondary" type="button" id="importParseBtn">解析並預覽</button><button class="secondary" type="button" id="importClearBtn">清空</button></div>
+  <div id="importParseMessage" class="footnote" aria-live="polite"></div>
+  <div id="importPreview" style="margin-top:12px"></div>
+  <div class="actions"><button class="primary" type="button" id="importSubmitBtn" disabled>確認並上傳資料</button></div>
+</section></div>
+</main><nav class="tabbar bottom iosbar" aria-label="主要分頁"><button class="tab active" data-tab="importTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v4h16v-4"/></svg><span>文字匯入</span></button><button class="tab" data-tab="historyTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>歷史紀錄</span></button><button class="tab" data-tab="profitTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 5-7"/><path d="M16 6h3v3"/></svg><span>損益列表</span></button><button class="tab" data-tab="recordTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7h-6v7H3z"/></svg><span>記錄頁</span></button><button class="tab" data-tab="reviewTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l2 2h3v15H4V6h3z"/><path d="M8 11h8M8 15h5M8 8h8"/><path d="m15 17 2 2 4-4"/></svg><span>覆核</span></button></nav><script>
 const KEY='tableNotesV2',URLKEY='tableNotesSheetUrl';
 let staffRows=[]; // Must exist before the first render() call
 const V2_GROUP_SCHEMA=2;
@@ -64,7 +79,7 @@ function finishStagedEdit(){if(editingStagedIndex<0)return true;if(!roundValid()
 document.getElementById('addRoundBtn').onclick=()=>{if(editingStagedIndex>=0){finishStagedEdit();document.getElementById('estimatedStop').focus();return;}if(!roundValid())return;stagedRounds.push(readRoundFromForm());clearRoundFields();updateRoundDraftStatus();document.getElementById('estimatedStop').focus()};
 form.addEventListener('submit',e=>{e.preventDefault();const reviewerBeforeSave=reviewerSelect.value;const reviewerFixedBeforeSave=reviewerLock.checked;const pushQuick=!!document.getElementById('side').value.trim();const required=pushQuick?[]:[['table','桌號'],['template','範本'],['align','平縫/加減幾張']];const missing=required.filter(([id])=>!document.getElementById(id).value.trim()).map(([,label])=>label);if(missing.length){alert('以下共用資料必須填寫：\n\n'+missing.join('、'));return}if(!reviewerSelect.value.trim()){alert('請先指定覆核人員');reviewerSelect.focus();return}if(!roundValid())return;const rounds=stagedRounds.concat([readRoundFromForm()],editingTailRounds);const pushEntered=!!document.getElementById('side').value.trim();const common={staff:staffSelect.value.trim(),table:document.getElementById('table').value.trim(),template:document.getElementById('template').value.trim(),align:document.getElementById('align').value.trim(),reviewerAssigned:reviewerSelect.value.trim()};const groupId=editingGroupId||('G'+Date.now().toString()+Math.random().toString(16).slice(2));const group=Object.assign({},common,{id:groupId,groupId,created:new Date().toISOString(),schemaVersion:2,rounds});if(editingGroupId){const at=data.findIndex(x=>x.groupId===editingGroupId||x.id===editingGroupId);if(at>=0)data[at]=normalizeMainRecord(group);else data.unshift(normalizeMainRecord(group))}else data.unshift(normalizeMainRecord(group));persist();if(savedUrl){submitFormPost({action:'submitPending',records:[group]},'pending')}else{alert('主紀錄已保存於本機。尚未設定雲端網址。')}form.reset();stagedRounds=[];editingGroupId=null;editingRoundIndex=-1;editingTailRounds=[];editingStagedIndex=-1;stagedEditBuffer=null;clearRoundFields();updateRoundDraftStatus();staffLock.checked=localStorage.getItem(LOCKKEY)==='1';if(staffLock.checked)staffSelect.value=common.staff;reviewerLock.checked=reviewerFixedBeforeSave||localStorage.getItem(REVIEWER_LOCK_KEY)==='1';if(reviewerLock.checked)reviewerSelect.value=reviewerBeforeSave;document.getElementById('table').focus()});
 document.getElementById('clearForm').onclick=()=>{stagedRounds=[];editingGroupId=null;editingRoundIndex=-1;editingTailRounds=[];editingStagedIndex=-1;stagedEditBuffer=null;form.reset();clearRoundFields();updateRoundDraftStatus();document.querySelector('#entryForm button[type=submit]').textContent='＋ 儲存整筆紀錄';staffLock.checked=localStorage.getItem(LOCKKEY)==='1';if(staffLock.checked)staffSelect.value=localStorage.getItem('tableNotesLastStaff')||'';reviewerLock.checked=localStorage.getItem(REVIEWER_LOCK_KEY)==='1';if(reviewerLock.checked)reviewerSelect.value=localStorage.getItem(REVIEWER_LAST_KEY)||''};document.getElementById('search').addEventListener('input',render);
-function bpDisplayRound(r){const raw=String(r?.bpStaffId||r?.bp_staff_id||r?.bpStaff||'').trim();if(!raw)return '未指定（記錄人員）';return staffRows.find(x=>String(x.id)===raw)?.display_name||raw}function bpSummary(g){const rounds=g?.rounds||[];const names=[...new Set(rounds.map(r=>bpDisplayRound(r)).filter(x=>x!=='未指定（記錄人員）'))];return names.length?names.join('、'):'未指定（記錄人員）'}function bpDisplay(g){return bpSummary(g)}function formatGroup(g){const rounds=(g.rounds||[makeRoundFromLegacy(g)]);return '記錄人員：'+(g.staff||'')+'\n桌號：'+(g.table||'')+'\n範本：'+(g.template||'')+'\n平縫/加減幾張：'+(g.align||'')+'\n'+rounds.map((r,i)=>'【第 '+(i+1)+' 局】\nBP 人員：'+bpDisplayRound(r)+'\n'+formatted(r)).join('\n\n')}function signedTotal(r){if(r&&Array.isArray(r.rounds))return r.rounds.reduce((a,x)=>a+signedTotal(x),0);return ['tigerSmall','tigerBig','small7','big7','super7','bigSide','side','bpSide'].reduce((sum,id)=>sum+Math.round(Number(String(r[id]||0).replace(/,/g,''))||0),0)}
+function bpDisplayRound(r){const raw=String(r?.bpStaffId||r?.bp_staff_id||r?.bpStaff||'').trim();if(!raw)return '未指定（記錄人員）';return staffRows.find(x=>String(x.id)===raw)?.display_name||raw}function bpSummary(g){const rounds=g?.rounds||[];const names=[...new Set(rounds.map(r=>bpDisplayRound(r)).filter(x=>x!=='未指定（記錄人員）'))];return names.length?names.join('、'):'未指定（記錄人員）'}function bpDisplay(g){return bpSummary(g)}function formatGroup(g){const rounds=(g.rounds||[makeRoundFromLegacy(g)]);return '記錄人員：'+(g.staff||'')+'\n桌號：'+(g.table||'')+'\n範本：'+(g.template||'')+'\n平縫/加減幾張：'+(g.align||'')+(Number(g.recorderPushSide||0)!==0?'\n記錄員推桌輸贏：'+fmtNum(g.recorderPushSide):'')+(g.groupNote?'\n備註／指標牌位置：'+g.groupNote:'')+'\n'+rounds.map((r,i)=>'【第 '+(i+1)+' 局】\nBP 人員：'+bpDisplayRound(r)+'\n'+formatted(r)).join('\n\n')}function signedTotal(r){if(r&&Array.isArray(r.rounds))return Math.round(Number(r.recorderPushSide||0))+r.rounds.reduce((a,x)=>a+signedTotal(x),0);return ['tigerSmall','tigerBig','small7','big7','super7','bigSide','side','bpSide'].reduce((sum,id)=>sum+Math.round(Number(String(r[id]||0).replace(/,/g,''))||0),0)}
 function fmtNum(v){if(v===null||v===undefined||String(v).trim()==='')return '';const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?Math.round(n).toLocaleString('en-US'):String(v)}
 function displayLabel(f){return ({'小6':'小6','大6':'大6','小7':'小7','大7':'大7','7殺6':'7殺6','推桌輸贏':'推桌輸贏'})[f]||f} function displayField(f,v){if(['小6','大6','小7','大7','7殺6','大注莊/閒','推桌輸贏','BP推桌輸贏','輸贏','桌號','預估位置','停牌位置','實際出現位置'].includes(f))return fmtNum(v);return v}
 function cardText(v){return String(v||'').replace(/[♠♥♦♣]/g,'').replace(/(^|\s)10(?=\s|$)/g,'$1T').trim()}function reviewCardText(v){return String(v||'').trim().split(/\s+/).filter(Boolean).map(c=>c.replace(/^10(?=[♠♥♦♣])/,'T')).join('、')}
@@ -141,7 +156,8 @@ function updateUploadButton(){const b=document.getElementById('reviewUpload');if
 function renderReview(){const container=document.getElementById('reviewRecords');if(!container)return;const reviewer=staffSelect.value.trim();const pending=cloudPending;const notif=document.getElementById('reviewNotification');const assignedCount=reviewer?pending.filter(r=>(r.reviewerAssigned||'').trim()===reviewer).length:0;if(notif){notif.textContent=String(assignedCount);notif.style.display=assignedCount>0?'inline-flex':'none';notif.title=assignedCount+' 筆待覆核';}reviewSelected=new Set(Array.from(reviewSelected).filter(id=>pending.some(r=>r.id===id)));document.getElementById('reviewCount').textContent=pending.length+' 筆待覆核';container.innerHTML=pending.length?pending.map((r,i)=>{const assigned=(r.reviewerAssigned||'').trim();const authorized=!!assigned&&assigned===reviewer;return `<article class="record" onclick="cardToggle(event, 'reviewdetail_${r.id}')"><div class="record-head"><label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--txt)"><input class="review-check" type="checkbox" ${reviewSelected.has(r.id)?'checked':''} ${authorized?'':'disabled'} onchange="selectReview('${r.id}',this.checked)"><strong class="${signedTotal(r)<0?'loss':''}">#${i+1} · ${esc(r.table||'未填桌號')} · ${(r.rounds||[]).length}局 · 輸贏 ${signedTotal(r)>=0?'+':''}${fmtNum(signedTotal(r))}</strong></label><span class="count">${esc(fmtTime(r.created))}</span><button class="secondary small togglebtn" onclick="toggleReviewDetail('${r.id}')">展開／隱藏</button>${(r.staff||r['記錄人員']||'').trim()===reviewer?`<button class="danger small" onclick="deletePendingRecord(event,'${r.id}')">刪除</button>`:''}</div><div class="count" style="margin:4px 0 8px;color:${authorized?'var(--green)':'var(--red)'}">各局 BP：${esc(bpSummary(r))}　指定審核人員：${esc(assigned||'未指定')}${authorized?' · 身分符合':' · 只有指定人員可勾選'}</div><div class="record-detail ${expanded('review',r.id)?'open':''}" id="reviewdetail_${r.id}"><div class="item">${esc(formatGroup(r))}</div>${authorized?`<div style="margin-top:10px"><label>覆核備註</label><textarea id="reviewnote_${r.id}" placeholder="覆核人員可補充備註">${esc(r.reviewNote||'')}</textarea></div>`:`${r.reviewNote?`<div class="item" style="margin-top:8px">覆核備註：${esc(r.reviewNote)}</div>`:''}`}</div></article>`}).join(''):'<div class="empty">沒有待覆核紀錄</div>';container.querySelectorAll('.record-detail .item').forEach(el=>bindLongCopy(el,el.textContent));updateUploadButton()}
 function updateUploadButton(){const b=document.getElementById('reviewUpload');if(b)b.textContent='確認並上傳勾選紀錄（'+reviewSelected.size+'）'}
 window.deletePendingRecord=async(ev,id)=>{if(ev)ev.stopPropagation();const who=staffSelect.value.trim();if(!who){alert('請先在右上角選擇記錄人員');return}const rec=cloudPending.find(r=>String(r.id)===String(id));if(!rec||String(rec.staff||rec['記錄人員']||'').trim()!==who){alert('只有原始記錄者可以刪除這筆待覆核紀錄');return}if(!confirm('確定刪除這筆待覆核紀錄？'))return;if(!confirm('再次確認：刪除後將從雲端待覆核列表移除，無法復原。'))return;window.__pendingDeleteBackup=rec;window.__pendingDeleteTarget=String(id);window.__pendingDeletePending=true;cloudPending=cloudPending.filter(r=>String(r.id)!==String(id));reviewSelected.delete(String(id));renderReview();const reqId=submitFormPost({action:'deletePending',id:String(id),requester:who},'pendingDelete');window.__cloudRequests[reqId].timer=setTimeout(()=>{if(window.__pendingDeletePending){window.__pendingDeletePending=false;window.__pendingDeleteTarget=null;if(window.__pendingDeleteBackup){cloudPending.unshift(window.__pendingDeleteBackup);window.__pendingDeleteBackup=null;renderReview()}delete window.__cloudRequests[reqId];/* timeout rollback */}},35000)};window.toggleReviewDetail=id=>toggleExpanded('review',id);
-let historyPage=0;const HISTORY_PAGE_SIZE=20;function historyDate(v){if(v instanceof Date)return v;let d=new Date(v);if(!isNaN(d))return d;return null}function renderHistory(){
+let historyPage=0;const HISTORY_PAGE_SIZE=20;// 營業日切換：台北時間每日 06:00。歷史紀錄與損益統一以「建立時間往前扣 6 小時」後的日期作為營業日期；原始 created_at 不修改。
+function historyDate(v){let d=v instanceof Date?new Date(v.getTime()):new Date(v);if(isNaN(d))return null;d.setTime(d.getTime()-6*60*60*1000);return d}function renderHistory(){
   // Supabase returns one record group with a nested rounds array. Do not pass
   // these grouped objects through the legacy flat-row regrouping helper,
   // otherwise the history detail renderer treats the group header as a round
@@ -204,14 +220,14 @@ let historyPage=0;const HISTORY_PAGE_SIZE=20;function historyDate(v){if(v instan
     }).join('\n\n');
     const detail=[
       '記錄人員：'+(r.staff||r['記錄人員']||''),
-      '覆核人員：'+(r.reviewer||r['覆核人員']||r['確認人員']||r.reviewedBy||r.reviewerAssigned||''),
+      '同桌人員：'+(r.reviewerAssigned||r['覆核人員']||r['確認人員']||''),
       common,
       roundDetails,
       '整筆合計：'+(signedTotal(r)>=0?'+':'')+fmtNum(signedTotal(r))
     ].filter(Boolean).join('\n');
     const index=historyPage*HISTORY_PAGE_SIZE+i;
     const cardId=r.id||r.groupId||index;
-    return `<article class="record" onclick="cardToggle(event, 'historydetail_${esc(cardId)}')"><div class="record-head"><strong class="${signedTotal(r)<0?'loss':''}">#${index+1} · ${esc(r.table||'未填桌號')} · ${rounds.length||1}局 · 輸贏 ${signedTotal(r)>=0?'+':''}${fmtNum(signedTotal(r))}</strong><span class="history-people">記錄：${esc(r.staff||r['記錄人員']||'未記錄')}　BP：${esc(bpDisplay(r))}　覆核：${esc(r.reviewer||r['覆核人員']||r['確認人員']||r.reviewedBy||r.reviewerAssigned||'未記錄')}</span><span class="count">${esc(fmtTime(r.time||r.created||''))}</span><button class="secondary small togglebtn" onclick="toggleHistoryDetail('${esc(cardId)}')">展開／隱藏</button><button class="danger small" onclick="deleteCloudHistory('${esc(cardId)}')">刪除</button></div><div class="record-detail ${expanded('history',cardId)?'open':''}" id="historydetail_${esc(cardId)}"><div class="item">${esc(detail)}</div></div></article>`;
+    return `<article class="record" onclick="cardToggle(event, 'historydetail_${esc(cardId)}')"><div class="record-head"><strong class="${signedTotal(r)<0?'loss':''}">#${index+1} · ${esc(r.table||'未填桌號')} · ${rounds.length||1}局 · 輸贏 ${signedTotal(r)>=0?'+':''}${fmtNum(signedTotal(r))}</strong><span class="history-people">記錄：${esc(r.staff||r['記錄人員']||'未記錄')}　BP：${esc(bpDisplay(r))}　同桌人員：${esc(r.reviewerAssigned||r['覆核人員']||r['確認人員']||'未記錄')}</span><span class="count">${esc(fmtTime(r.time||r.created||''))}</span><button class="secondary small togglebtn" onclick="toggleHistoryDetail('${esc(cardId)}')">展開／隱藏</button>${(String(r.recorderId||r.recorder_id||'')===String(currentStaffId)||currentRole==='admin')?`<button class="danger small" onclick="deleteCloudHistory('${esc(cardId)}')">刪除</button>`:''}</div><div class="record-detail ${expanded('history',cardId)?'open':''}" id="historydetail_${esc(cardId)}"><div class="item">${esc(detail)}</div></div></article>`;
   }).join(''):'<div class="empty">此篩選條件沒有紀錄</div>';
   box.querySelectorAll('.record-detail .item').forEach(el=>bindLongCopy(el,el.textContent));
 }
@@ -220,11 +236,13 @@ window.del=id=>{if(confirm('確定刪除這筆記錄？')){data=data.filter(x=>x
 
 document.getElementById('historyRefresh').onclick=async()=>{const b=document.getElementById('historyRefresh');if(b.disabled)return;b.disabled=true;b.textContent='讀取中…';try{await refreshCloud('history');b.textContent='✓ 更新';setTimeout(()=>{if(b)b.textContent='↻ 重整'},1200)}catch(e){alert('歷史紀錄更新失敗：'+(e.message||e));b.textContent='↻ 重整'}finally{b.disabled=false}};document.getElementById('historyPeriod').onchange=()=>{historyPage=0;renderHistory()};document.getElementById('historyAnchor').onchange=()=>{historyPage=0;renderHistory()};document.getElementById('historyCustomStart').onchange=()=>{historyPage=0;renderHistory()};document.getElementById('historyCustomEnd').onchange=()=>{historyPage=0;renderHistory()};document.getElementById('historyStaff').onchange=()=>{historyPage=0;renderHistory()};document.getElementById('historyPrev').onclick=()=>{historyPage=Math.max(0,historyPage-1);renderHistory()};document.getElementById('historyNext').onclick=()=>{historyPage++;renderHistory()};function profitDateFilter(){const period=document.getElementById('profitPeriod').value,anchor=document.getElementById('profitAnchor').value||localToday,staff=document.getElementById('profitStaff').value;document.getElementById('profitCustomStartWrap').style.display=period==='custom'?'':'none';document.getElementById('profitCustomEndWrap').style.display=period==='custom'?'':'none';let from,to;const a=new Date(anchor+'T00:00:00');if(period==='day'){from=a;to=new Date(a);to.setDate(to.getDate()+1)}else if(period==='week'){from=new Date(a);const wd=(from.getDay()+6)%7;from.setDate(from.getDate()-wd);to=new Date(from);to.setDate(to.getDate()+7)}else if(period==='month'){from=new Date(a.getFullYear(),a.getMonth(),1);to=new Date(a.getFullYear(),a.getMonth()+1,1)}else{const sv=document.getElementById('profitCustomStart').value,ev=document.getElementById('profitCustomEnd').value;if(!sv||!ev)return {staff,from:null,to:null};from=new Date(sv+'T00:00:00');to=new Date(ev+'T00:00:00');to.setDate(to.getDate()+1)}return {staff,from,to}}function renderProfit(){
   const sel=document.getElementById('profitStaff');
+  // 下拉選單只顯示目前啟用的人員；歷史紀錄本身仍保留停用人員姓名與損益。
+  const activeNames=new Set((staffRows||[]).filter(x=>x.is_active===true).map(x=>String(x.display_name||'').trim()).filter(Boolean));
   const names=[...new Set(cloudHistory.flatMap(g=>(g.rounds||[]).flatMap(r=>{
     const bpId=String(r.bpStaffId||r.bp_staff_id||'').trim();
     const bpName=bpId?staffRows.find(x=>String(x.id)===bpId)?.display_name||'':'';
     const recorder=String(g.staff||g['記錄人員']||'').trim();
-    return bpName?[recorder,bpName].filter(Boolean):[recorder].filter(Boolean);
+    return (bpName?[recorder,bpName]:[recorder]).filter(n=>n&&activeNames.has(n));
   })))].sort();
   const prior=sel.value;
   sel.innerHTML='<option value="">全部人員</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
@@ -252,12 +270,16 @@ document.getElementById('historyRefresh').onclick=async()=>{const b=document.get
         // 有 BP：除推桌輸贏外，其餘牌局損益歸 BP。
         entries.push({staff:bpName,roundKey,values:Object.fromEntries([...nonPushFields.map(f=>[f,values[f]]),['side',0]])});
         // 原推桌輸贏歸記錄員；BP推桌輸贏歸BP。
-        entries.push({staff:recorder,roundKey,values:Object.fromEntries([...nonPushFields.map(f=>[f,0]),['side',values.side],['bpSide',0]])});
+        entries.push({staff:recorder,roundKey,values:Object.fromEntries([...nonPushFields.map(f=>[f,0]),['side',values.side+(ri===0?Number(g.recorderPushSide||0):0)],['bpSide',0]])});
       }else{
         // 未指定 BP（NULL、空字串或空白）：全部損益歸記錄員。
-        entries.push({staff:recorder,roundKey,values});
+        entries.push({staff:recorder,roundKey,values:Object.assign({},values,{side:values.side+(ri===0?Number(g.recorderPushSide||0):0)})});
       }
     });
+    if(!(g.rounds||[]).length&&Number(g.recorderPushSide||0)!==0){
+      const onlyPush=Object.fromEntries(keys.map(([label,field])=>[field,0]));onlyPush.side=Number(g.recorderPushSide||0);
+      entries.push({staff:String(g.staff||g['記錄人員']||'未記錄'),roundKey:String(g.id||g.groupId||gi)+'_group_push',countable:false,values:onlyPush});
+    }
   });
   const rows=entries.filter(e=>!staff||e.staff===staff);
   const totals=Object.fromEntries(keys.map(([k])=>[k,0]));
@@ -267,7 +289,7 @@ document.getElementById('historyRefresh').onclick=async()=>{const b=document.get
     totals[k]+=n;
     if(n!==0)counts[k]++;
   }));
-  const roundCount=new Set(rows.map(e=>e.roundKey)).size;
+  const roundCount=new Set(rows.filter(e=>e.countable!==false).map(e=>e.roundKey)).size;
   const sum=keys.reduce((a,[k])=>a+totals[k],0);
   document.getElementById('profitCount').textContent=roundCount+' 局資料';
   document.getElementById('profitSummary').innerHTML='<div class="record"><div class="item"><strong>'+esc(staff||'全部人員')+'</strong><div class="count" style="margin-top:4px">篩選期間內 '+roundCount+' 局歸屬損益資料</div></div>'+keys.map(([k])=>'<div class="profit-row"><strong class="profit-name">'+k+'</strong><strong class="profit-times">'+counts[k]+'次</strong><strong class="profit-amount '+(totals[k]<0?'loss':'gain')+'">'+(totals[k]>=0?'+':'')+fmtNum(totals[k])+'</strong></div>').join('')+'<div class="record-head" style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px"><strong>八項合計</strong><strong class="'+(sum<0?'loss':'gain')+'">'+(sum>=0?'+':'')+fmtNum(sum)+'</strong></div></div>';
@@ -640,7 +662,7 @@ function kxmEmail(v){const raw=String(v||'').trim().toUpperCase();const x=normal
 function asArray(v){if(Array.isArray(v))return v;if(v&&Array.isArray(v.items))return v.items;if(v&&Array.isArray(v.records))return v.records;return []}
 async function rpc(name,args={}){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
 function toRound(row){return {id:String(row.id||row.legacy_round_id||('R'+Math.random().toString(36).slice(2))),bpStaffId:row.bp_staff_id||'',created:row.created_at||'',estimatedStop:row.estimated_stop??'',playPosition:row.play_position??'',stop:row.actual_stop??'',tigerSmall:row.tiger_small??'',tigerBig:row.tiger_big??'',small7:row.small7??'',big7:row.big7??'',super7:row.super7??'',bigSide:row.big_side??'',bigSideEv:row.big_side_ev??'',side:row.push_side??'',bpSide:row.bp_push_side??'',note:row.note??'','撲克牌點數花色':row.cards??''}}
-async function toGroup(row){const raw=await rpc('api_get_group_rounds',{p_group_id:row.id});const rounds=asArray(raw).map(toRound);let legacyBpId=null;try{const q=await sb.from('record_groups').select('bp_staff_id').eq('id',row.id).maybeSingle();if(!q.error)legacyBpId=q.data?.bp_staff_id||null}catch(e){}if(legacyBpId)rounds.forEach(r=>{if(!r.bpStaffId)r.bpStaffId=legacyBpId});return {id:String(row.id),groupId:String(row.id),created:row.created_at||row.submitted_at||'',staff:row.recorder_name||'',recorderNickname:row.recorder_nickname||'',table:row.table_name||'',template:row.template||'',align:row.align||'',reviewerAssigned:row.reviewer_name||'',assignedReviewerId:row.assigned_reviewer_id||'',reviewNote:row.review_note||'',reviewer:row.reviewed_by_name||'',reviewedAt:row.reviewed_at||'',reviewed:row.status==='completed',uploaded:row.status==='completed',status:row.status,rounds,schemaVersion:2}}
+async function toGroup(row){const raw=await rpc('api_get_group_rounds',{p_group_id:row.id});const rounds=asArray(raw).map(toRound);let legacyBpId=null,groupMeta=null;try{const q=await rpc('api_get_group_recorder_meta',{p_group_id:row.id});groupMeta=q||null;legacyBpId=q?.bp_staff_id||null}catch(e){}if(legacyBpId)rounds.forEach(r=>{if(!r.bpStaffId)r.bpStaffId=legacyBpId});const recorder=staffRows.find(x=>String(x.id)===String(groupMeta?.recorder_id||row.recorder_id));return {id:String(row.id),groupId:String(row.id),created:row.created_at||row.submitted_at||'',staff:recorder?.display_name||row.recorder_name||'',recorderId:groupMeta?.recorder_id||row.recorder_id||'',recorderPushSide:Number(groupMeta?.recorder_push_side||0),groupNote:groupMeta?.recorder_note||'',recorderNickname:row.recorder_nickname||'',table:row.table_name||'',template:row.template||'',align:row.align||'',reviewerAssigned:row.reviewer_name||'',assignedReviewerId:row.assigned_reviewer_id||'',reviewNote:row.review_note||'',reviewer:row.reviewed_by_name||'',reviewedAt:row.reviewed_at||'',reviewed:row.status==='completed',uploaded:row.status==='completed',status:row.status,rounds,schemaVersion:2}}
 async function refreshStaffConfig(){staffRows=asArray(await rpc('api_get_staff'));const sheetsExportButton=document.getElementById('historyExportSheets');if(sheetsExportButton)sheetsExportButton.style.display=currentRole==='admin'?'':'none';loadStaffConfig(staffRows.filter(x=>x.is_bp!==true).map(x=>x.display_name));const mine=staffRows.find(x=>x.id===currentStaffId);if(!mine)throw new Error('目前登入帳號尚未綁定有效員工資料');currentStaff=mine;const identity=document.getElementById('currentStaffDisplay');if(identity){identity.textContent=mine.nickname_id||mine.display_name||'已登入';identity.title='登入人員：'+(mine.display_name||'')+(mine.nickname_id?'（ID：'+mine.nickname_id+'）':'');}staffSelect.innerHTML='<option value="">人員</option><option value="'+esc(mine.display_name)+'">'+esc(mine.display_name)+'</option>';staffSelect.value=mine.display_name;staffSelect.disabled=true;staffSelect.title='登入身份：'+mine.display_name;const reviewerRows=staffRows.filter(x=>x.is_bp!==true);reviewerSelect.innerHTML='<option value="">未指定</option>'+reviewerRows.map(x=>'<option value="'+esc(x.display_name)+'">'+esc(x.display_name)+'</option>').join('');const bpSelect=document.getElementById('bpStaff');const priorBp=bpSelect.value;const bpRows=staffRows.filter(x=>x.is_bp===true);bpSelect.innerHTML='<option value="">未指定 BP</option>'+bpRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');bpSelect.value=bpRows.some(x=>String(x.id)===String(priorBp))?priorBp:'';const savedReviewer=localStorage.getItem(REVIEWER_LAST_KEY)||'';reviewerSelect.value=savedReviewer;reviewerLock.checked=localStorage.getItem(REVIEWER_LOCK_KEY)==='1';reviewerSelect.disabled=false;return staffRows.map(x=>x.display_name)}
 staffConfigLoaded=false;staffConfigLoading=null;
 async function ensureStaffConfig(force=false){if(staffConfigLoaded&&!force)return [];if(staffConfigLoading)return staffConfigLoading;staffConfigLoading=refreshStaffConfig().then(x=>(staffConfigLoaded=true,x)).finally(()=>staffConfigLoading=null);return staffConfigLoading}
@@ -695,14 +717,18 @@ async function submitFormPost(payload,ackType){
   try{
     if(!currentStaffId)throw new Error('登入狀態已失效，請重新登入');
     if(payload&&payload.action==='submitPending'){
-      const g=(payload.records||[])[0];if(!g)throw new Error('沒有可提交的紀錄');
-      const reviewer=staffRows.find(x=>x.display_name===g.reviewerAssigned&&x.is_bp!==true);
-      if(!reviewer)throw new Error('找不到有效的覆核人員（BP 人員不可擔任覆核人員），請重新選擇');
-      const rounds=(g.rounds||[]).map((r,i)=>({round_no:i+1,id:r.id||null,cards:r['撲克牌點數花色']||'',estimated_stop:r.estimatedStop||null,play_position:r.playPosition||null,actual_stop:r.stop||null,tiger_small:Number(r.tigerSmall||0),tiger_big:Number(r.tigerBig||0),small7:Number(r.small7||0),big7:Number(r.big7||0),super7:Number(r.super7||0),big_side:Number(r.bigSide||0),big_side_ev:(r.bigSideEv===''||r.bigSideEv==null)?null:Number(r.bigSideEv),push_side:Number(r.side||0),bp_push_side:Number(r.bpSide||0),bp_staff_id:r.bpStaffId||null,round_profit:signedTotal(r),note:r.note||''}));
-      const result=await rpc('submit_record_group',{p_payload:{table_name:g.table,template:g.template,align:g.align,assigned_reviewer_id:reviewer.id,rounds}});
-      g.uploaded=true;g.status='pending';g.cloudGroupId=result&& (result.group_id||result.id)||null;persist();
-      alert('已成功送出待覆核紀錄');
-      await refreshCloud('pending');return result;
+      const groups=payload.records||[];if(!groups.length)throw new Error('沒有可提交的紀錄');
+      const batch=[];
+      for(const g of groups){
+        const reviewer=staffRows.find(x=>x.display_name===g.reviewerAssigned&&x.is_bp!==true);
+        
+        const recorder=staffRows.find(x=>String(x.id)===String(g.recorderId)||x.display_name===g.staff);
+        if(!recorder)throw new Error('找不到記錄員「'+(g.staff||'')+'」，請確認資料庫人員名單');
+        const rounds=(g.rounds||[]).map((r,i)=>({round_no:i+1,id:r.id||null,cards:r['撲克牌點數花色']||'',estimated_stop:r.estimatedStop||null,play_position:r.playPosition||null,actual_stop:r.stop||'',tiger_small:Number(r.tigerSmall||0),tiger_big:Number(r.tigerBig||0),small7:Number(r.small7||0),big7:Number(r.big7||0),super7:Number(r.super7||0),big_side:Number(r.bigSide||0),big_side_ev:(r.bigSideEv===''||r.bigSideEv==null)?null:Number(r.bigSideEv),push_side:Number(r.side||0),bp_push_side:Number(r.bpSide||0),bp_staff_id:r.bpStaffId||null,round_profit:signedTotal(r),note:r.note||''}));
+        batch.push({recorder_id:recorder.id,recorder_push_side:Number(g.recorderPushSide||0),recorder_note:g.groupNote||'',table_name:g.table,template:g.template,align:g.align,assigned_reviewer_id:reviewer?.id||null,rounds});
+      }
+      const results=await rpc('submit_record_groups_batch',{p_payload:{groups:batch}});
+      persist();alert('已成功上傳 '+results.length+' 位記錄員的紀錄，已直接寫入歷史紀錄');await refreshCloud('history');return results;
     }
     if(payload&&payload.action==='deletePending'){
       await rpc('api_delete_record_group',{p_group_id:payload.groupId});await refreshCloud('pending');return true;
@@ -711,7 +737,7 @@ async function submitFormPost(payload,ackType){
   }catch(e){console.error('Supabase operation failed',e);alert('操作失敗：'+(e.message||e));return null}
 }
 window.deletePendingRecord=async(ev,id)=>{if(ev)ev.stopPropagation();const g=cloudPending.find(x=>String(x.id)===String(id));if(!g)return;if(!confirm('確定刪除這筆待覆核紀錄？'))return;try{await rpc('api_delete_record_group',{p_group_id:id});reviewSelected.delete(id);await refreshCloud('pending')}catch(e){alert('刪除失敗：'+e.message)}};
-window.deleteCloudHistory=async id=>{if(!confirm('確定要永久刪除這筆歷史紀錄？\n此操作無法復原。'))return;try{await rpc('api_delete_record_group',{p_group_id:String(id)});await refreshCloud('history')}catch(e){alert('刪除失敗：'+(e.message||e))}};
+window.deleteCloudHistory=async id=>{const owned=cloudHistory.find(x=>String(x.id||x.groupId)===String(id));if(!owned)return;if(String(owned.recorderId||owned.recorder_id||'')!==String(currentStaffId)&&currentRole!=='admin'){alert('只有該記錄員或管理員可以刪除');return}if(!confirm('確定要永久刪除這筆歷史紀錄？\n此操作無法復原。'))return;try{await rpc('api_delete_record_group',{p_group_id:String(id)});await refreshCloud('history')}catch(e){alert('刪除失敗：'+(e.message||e))}};
 window.deletePendingRecord=window.deletePendingRecord;
 function updateUploadButton(){const b=document.getElementById('reviewUpload');if(b)b.textContent='確認並上傳勾選紀錄（'+reviewSelected.size+'）'}
 function renderReview(){const container=document.getElementById('reviewRecords');if(!container)return;const reviewer=staffSelect.value.trim();const pending=cloudPending;const notif=document.getElementById('reviewNotification');const assignedCount=reviewer?pending.filter(r=>(r.reviewerAssigned||'').trim()===reviewer).length:0;if(notif){notif.textContent=String(assignedCount);notif.style.display=assignedCount>0?'inline-flex':'none';notif.title=assignedCount+' 筆待覆核';}reviewSelected=new Set(Array.from(reviewSelected).filter(id=>pending.some(r=>String(r.id)===String(id))));document.getElementById('reviewCount').textContent=pending.length+' 筆待覆核';container.innerHTML=pending.length?pending.map((r,i)=>{const assigned=(r.reviewerAssigned||'').trim();const authorized=!!assigned&&assigned===reviewer;return `<article class="record" onclick="cardToggle(event, 'reviewdetail_${r.id}')"><div class="record-head"><label style="display:flex;align-items:center;gap:8px;margin:0;color:var(--txt)"><input class="review-check" type="checkbox" ${reviewSelected.has(r.id)?'checked':''} ${authorized?'':'disabled'} onchange="selectReview('${r.id}',this.checked)"><strong class="${signedTotal(r)<0?'loss':''}">#${i+1} · ${esc(r.table||'未填桌號')} · ${(r.rounds||[]).length}局 · 輸贏 ${signedTotal(r)>=0?'+':''}${fmtNum(signedTotal(r))}</strong></label><span class="count">${esc(fmtTime(r.created))}</span><button class="secondary small togglebtn" onclick="toggleReviewDetail('${r.id}')">展開／隱藏</button><button class="danger small" onclick="deletePendingRecord(event,'${r.id}')">刪除</button></div><div class="count" style="margin:4px 0 8px;color:${authorized?'var(--green)':'var(--red)'}">各局 BP：${esc(bpSummary(r))}　指定審核人員：${esc(assigned||'未指定')}${authorized?' · 身分符合':' · 只有指定人員可勾選'}</div><div class="record-detail ${expanded('review',r.id)?'open':''}" id="reviewdetail_${r.id}"><div class="item">${esc(formatGroup(r))}</div>${authorized?`<div style="margin-top:10px"><label>覆核備註</label><textarea id="reviewnote_${r.id}" placeholder="覆核人員可補充備註">${esc(r.reviewNote||'')}</textarea></div>`:''}</div></article>`}).join(''):'<div class="empty">目前沒有待覆核紀錄</div>';}
@@ -727,7 +753,7 @@ document.getElementById('staffRefresh').onclick=async()=>{try{await ensureStaffC
 document.getElementById('reviewRefresh').onclick=async()=>{const b=document.getElementById('reviewRefresh');b.disabled=true;try{await refreshCloud('pending')}catch(e){alert('讀取待覆核失敗：'+e.message)}finally{b.disabled=false}};
 document.getElementById('historyRefresh').onclick=async()=>{const b=document.getElementById('historyRefresh');b.disabled=true;try{await refreshCloud('history')}catch(e){alert('讀取歷史紀錄失敗：'+e.message)}finally{b.disabled=false}};
 document.getElementById('reviewUpload').onclick=approveSelected;
-document.querySelectorAll('.tabbar .tab[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{const target=btn.dataset.tab;document.querySelectorAll('.tabbar .tab').forEach(t=>t.classList.toggle('active',t===btn));document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id===target));if(target==='reviewTab')refreshCloud('pending').catch(e=>console.error(e));else if(target==='historyTab'||target==='profitTab')refreshCloud('history').catch(e=>console.error(e))}));
+document.querySelectorAll('.tabbar .tab[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{const target=btn.dataset.tab;document.querySelectorAll('.tabbar .tab').forEach(t=>t.classList.toggle('active',t===btn));document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('active',p.id===target));if(target==='historyTab'||target==='profitTab')refreshCloud('history').catch(e=>console.error(e))}));
 
 /* ===== Google Sheets export: fetch every history page from Supabase ===== */
 const SHEETS_EXPORT_URL_KEY='baccaratGoogleSheetsWebAppUrl';
@@ -805,5 +831,259 @@ async function exportAllHistoryToSheets(){
 document.getElementById('historyExportSheets').addEventListener('click',exportAllHistoryToSheets);
 
 if(sb){sb.auth.getSession().then(({data,error})=>{if(error)throw error;if(data&&data.session){return startApp()}document.body.classList.remove('auth-pending');authGate.style.display='flex';document.getElementById('signOutBtn').style.display='none'}).catch(e=>{console.error('Session restore failed:',e);document.body.classList.remove('auth-pending');authGate.style.display='flex';document.getElementById('signOutBtn').style.display='none';authMsg('請重新登入：'+(e.message||e),true)});}else{document.body.classList.remove('auth-pending');authGate.style.display='flex';document.getElementById('signOutBtn').style.display='none';authMsg('Supabase 登入元件載入失敗。請確認網路連線，或允許載入 jsdelivr / unpkg 後重新整理。',true);document.getElementById('authLoginBtn').disabled=true;document.getElementById('registerBtn').disabled=true;}
+
+
+/* ===== 固定格式文字匯入 ===== */
+let parsedTextImport = null;
+
+function importNormalizeKey(s) {
+  return String(s || '').trim().replace(/[：:]\s*$/, '').replace(/\s+/g, '').toLowerCase();
+}
+function importParseAmount(v) {
+  if (v === undefined || v === null) return 0;
+  const raw = String(v).replace(/,/g, '').trim();
+  if (!raw) return 0;
+  const m = raw.match(/[+-]?(?:\d+(?:\.\d*)?|\.\d+)/);
+  return m ? Number(m[0]) : 0;
+}
+function importGetValue(lines, aliases) {
+  const wanted = aliases.map(importNormalizeKey);
+  for (const line of lines) {
+    const m = String(line).match(/^\s*([^:：]+)\s*[:：]\s*(.*?)\s*$/);
+    if (!m) continue;
+    if (wanted.includes(importNormalizeKey(m[1]))) return m[2].trim();
+  }
+  return '';
+}
+function importGetNote(lines) {
+  const i=lines.findIndex(line=>/^\s*(?:備註|备注|註記|注记)\s*[:：]/.test(line));
+  if(i<0)return '';
+  const first=String(lines[i]).replace(/^\s*(?:備註|备注|註記|注记)\s*[:：]\s*/, '').trim();
+  return [first,...lines.slice(i+1)].filter(Boolean).join('\n').trim();
+}
+function importFindStaffFuzzy(name, candidates) {
+  const simpToTrad={'鸣':'鳴','铭':'銘','罗':'羅','涂':'塗','刘':'劉','龙':'龍','马':'馬','万':'萬','叶':'葉','陈':'陳','杨':'楊','赵':'趙','吴':'吳','郑':'鄭','张':'張','黄':'黃','孙':'孫','许':'許','谢':'謝','苏':'蘇','冯':'馮','邓':'鄧','吕':'呂','周':'週','钟':'鍾','严':'嚴','龚':'龔','庄':'莊','台':'臺','发':'發','后':'後','里':'裡','余':'餘','范':'範','云':'雲','东':'東','乐':'樂','国':'國','华':'華','伟':'偉','杰':'傑','涛':'濤','强':'強','军':'軍','宁':'寧','洁':'潔','静':'靜','丽':'麗','艳':'艷','秀':'秀','娟':'娟','兰':'蘭','凤':'鳳','荣':'榮','贵':'貴','宝':'寶','庆':'慶','诚':'誠','贤':'賢','聪':'聰','艺':'藝','业':'業','开':'開','关':'關','门':'門','东':'東','晓':'曉','阳':'陽','明':'明','国':'國'};
+  const norm=v=>Array.from(String(v||'').trim().replace(/[\s·._-]/g,'')).map(ch=>simpToTrad[ch]||ch).join('').toLowerCase();
+  const key=norm(name);
+  if(!key)return {match:null,matches:[]};
+  const matches=candidates.filter(x=>norm(x.display_name).includes(key));
+  if(matches.length===1)return {match:matches[0],matches};
+  const exact=candidates.filter(x=>norm(x.display_name)===key);
+  return {match:exact.length===1?exact[0]:null,matches:exact.length?exact:matches};
+}
+function importSplitAmounts(raw){return String(raw||'').replace(/[（(].*?[）)]/g,'').split(/[，,、]/).map(x=>x.trim()).filter(x=>x!=='').map(importParseAmount)}
+function importParseAssignedRound(raw, roundIndex, roundCount){
+  const text=String(raw||'');
+  const explicit=text.match(/[（(]\s*第?\s*([一二兩两1-2])\s*把[^）)]*[）)]/);
+  if(explicit){const n=({'一':1,'二':2,'兩':2,'两':2,'1':1,'2':2})[explicit[1]];return n-1===roundIndex?importParseAmount(text):0}
+  const vals=importSplitAmounts(text);
+  if(vals.length>1)return Number(vals[roundIndex]||0);
+  return roundIndex===0?importParseAmount(text):0;
+}
+function importParseNamedBalances(raw) {
+  const out=[];
+  const text=String(raw||'').trim();
+  const re=/([^，,、\s\d:+＋-]+)\s*[:：]?\s*([+-]?\s*[\d,]+(?:\.\d+)?)/g;
+  let m;
+  while((m=re.exec(text))) out.push({shortName:m[1].trim(),amount:importParseAmount(m[2])});
+  return out;
+}
+function importParseFixedText(raw) {
+  const lines=String(raw||'').replace(/\r/g,'').split('\n');
+  const bpIndex=lines.findIndex(line=>/^\s*BP\s*(?:[:：].*)?$/i.test(line));
+  const bpHeader=bpIndex>=0?String(lines[bpIndex]).match(/^\s*BP\s*[:：]\s*(.*?)\s*$/i):null;
+  const bpName=bpHeader&&bpHeader[1]?bpHeader[1].trim():'';
+  const mainLines=bpIndex>=0?lines.slice(0,bpIndex):lines;
+  const bpLines=bpIndex>=0?lines.slice(bpIndex+1):[];
+  const getMain=(...keys)=>importGetValue(mainLines,keys);
+  const getBp=(...keys)=>importGetValue(bpLines,keys);
+  const getBpLine=(...keys)=>{const wanted=keys.map(importNormalizeKey);for(const line of bpLines){const m=String(line).match(/^\s*([^:：]+)\s*[:：]\s*(.*?)\s*$/);if(m&&wanted.includes(importNormalizeKey(m[1])))return m[2].trim()}return ''};
+  const table=getMain('桌號','桌号'), cards=getMain('目标','目標','牌面','撲克牌點數花色','扑克牌点数花色');
+  const align=getMain('缝','縫','平縫/加減幾張','平缝/加减几张'), template=getMain('範本','范本');
+  const estimatedStop=getMain('估','預估位置','预估位置'), playPosition=getMain('停','停牌位置'), stop=getMain('出','實際出現位置','实际出现位置');
+  const remaining=getMain('余','餘','剩餘資金','剩余资金');
+  const reviewerName=getMain('同桌人員','同桌人员','覆核人員','审核人员');
+  const upRaw=getMain('小玩家上桌','小玩家上桌金額','小玩家上桌金额');
+  const downRaw=getMain('小玩家下桌','小玩家下桌金額','小玩家下桌金额');
+  const upEntries=importParseNamedBalances(upRaw);
+  const downEntries=importParseNamedBalances(downRaw);
+  const note=importGetNote(lines);
+  const indicatorPosition=getBp('指标牌位置','指標牌位置','指標牌位','指标牌位')||getMain('指标牌位置','指標牌位置','指標牌位','指标牌位');
+  const fieldDefs=[['tigerSmall',['小6']],['tigerBig',['大6']],['small7',['小7']],['big7',['大7']],['super7',['7殺6','7杀6']]];
+  const rawFields={};fieldDefs.forEach(([id,keys])=>rawFields[id]=getBpLine(...keys));
+  const bigSideRaw=getBpLine('莊/閒','庄/闲','大注莊/閒','大注庄/闲');
+  rawFields.bigSide=bigSideRaw;
+  const evRaw=getBpLine('庄闲ev','莊閒EV','大注EV','大注EV值','EV');
+  const evNum=evRaw.trim()===''?null:importParseAmount(evRaw.replace(/%/g,''));
+  const bpPush=importParseAmount(getBp('BP推桌','BP推桌輸贏','BP推桌输赢','庄闲推桌','莊閒推桌'));
+  let roundCount=1;
+  if(fieldDefs.some(([id])=>importSplitAmounts(rawFields[id]).length>1))roundCount=2;
+  const rounds=Array.from({length:roundCount},(_,i)=>{
+    const r={
+      tigerSmall:importParseAssignedRound(rawFields.tigerSmall,i,roundCount),
+      tigerBig:i===0?importSplitAmounts(rawFields.tigerBig).reduce((a,v)=>a+v,0):0,
+      small7:importParseAssignedRound(rawFields.small7,i,roundCount),
+      big7:i===0?importSplitAmounts(rawFields.big7).reduce((a,v)=>a+v,0):0,
+      super7:importParseAssignedRound(rawFields.super7,i,roundCount),
+      bigSide:importParseAssignedRound(rawFields.bigSide,i,roundCount),
+      bigSideEv:i===0&&importParseAssignedRound(rawFields.bigSide,i,roundCount)!==0?evNum:null,
+      bpSide:i===0?bpPush:0,
+      cards,estimatedStop,playPosition,stop
+    };
+    return r;
+  });
+  const bpUpRaw=getBp('上桌','BP上桌','BP上桌金額','BP上桌金额');
+  const bpDownRaw=getBp('下桌','BP下桌','BP下桌金額','BP下桌金额');
+  const bpUp=bpUpRaw===''?null:importParseAmount(bpUpRaw);
+  const bpDown=bpDownRaw===''?null:importParseAmount(bpDownRaw);
+  const bpBalanceProfit=bpUp!==null&&bpDown!==null?bpDown-bpUp:null;
+  const bpProfit=rounds.reduce((a,r)=>a+r.tigerSmall+r.tigerBig+r.small7+r.big7+r.super7+r.bigSide+r.bpSide,0);
+  const hasBpData=bpLines.length>0&&(fieldDefs.some(([id])=>rawFields[id].trim()!=='')||bigSideRaw.trim()!==''||evNum!==null||bpPush!==0);
+  const missing=[];
+  if(!table)missing.push('桌號');
+  if(!template)missing.push('範本');
+  if(!cards)missing.push('目標／牌面');
+  if(!upEntries.length)missing.push('小玩家上桌：姓名及金額');
+  if(!downEntries.length)missing.push('小玩家下桌：姓名及金額');
+  if(upEntries.length!==downEntries.length)missing.push('小玩家上桌與下桌人數不一致');
+  const upNames=upEntries.map(x=>x.shortName);
+  const downNames=downEntries.map(x=>x.shortName);
+  if(upNames.some((n,i)=>!downNames[i]||importNormalizeKey(n)!==importNormalizeKey(downNames[i])))missing.push('小玩家上下桌人員順序或姓名不一致');
+  const recorderEntries=upEntries.map((x,i)=>({shortName:x.shortName,startingAmount:x.amount,endingAmount:downEntries[i]?.amount??null,amount:(downEntries[i]?.amount??0)-x.amount}));
+  return {table,cards,align,template,estimatedStop,playPosition,stop,remaining,reviewerName,bpName,rounds,bpPush,hasBpData,bigSideEv:evNum,bigSideEvRaw:evRaw,recorderEntries,smallPlayerUp:upRaw,smallPlayerDown:downRaw,smallPlayerProfit:recorderEntries[0]?.amount??null,bpUp,bpDown,bpBalanceProfit,bpProfit,note,indicatorPosition,missing};
+}
+function importFormatPreviewValue(value) {
+  if (value === null || value === undefined || String(value).trim() === '') return '';
+  const raw = String(value).replace(/,/g, '').trim();
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) return String(value);
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return String(value);
+  return n.toLocaleString('en-US', { maximumFractionDigits: 12 });
+}
+function importRenderPreview(parsed) {
+  const rows=[['桌號',parsed.table],['記錄員／覆核員',parsed.recorderEntries.map((x,i)=>x.shortName+'（'+(i===0?'記錄員':'覆核員')+'）').join('、')],['各人上桌／下桌',parsed.recorderEntries.map(x=>x.shortName+' '+importFormatPreviewValue(x.startingAmount)+' / '+importFormatPreviewValue(x.endingAmount)).join('；')],['各人損益',parsed.recorderEntries.map(x=>x.shortName+' '+(x.amount>=0?'+':'')+importFormatPreviewValue(x.amount)).join('；')],['目標',parsed.cards],['範本',parsed.template],['估／停／出',[parsed.estimatedStop,parsed.playPosition,parsed.stop].join(' / ')],['縫',parsed.align],['指標牌位置',parsed.indicatorPosition],['BP 上桌／下桌',[parsed.bpUp,parsed.bpDown].join(' / ')],['BP 上下桌差額（核對用）',parsed.bpBalanceProfit===null?'未提供':(parsed.bpBalanceProfit>=0?'+':'')+importFormatPreviewValue(parsed.bpBalanceProfit)],['BP 明細合計（實際入帳）',parsed.bpProfit],['BP 人員',parsed.bpName],['BP 局數',parsed.rounds.length+' 局'],...parsed.rounds.flatMap((r,i)=>[['第'+(i+1)+'局 BP 小6／大6',r.tigerSmall+' / '+r.tigerBig],['第'+(i+1)+'局 BP 小7／大7／7殺6',r.small7+' / '+r.big7+' / '+r.super7],['第'+(i+1)+'局 BP 莊閒／EV',r.bigSide+' / '+(r.bigSideEv===null?'未提供':r.bigSideEv+'%')],['第'+(i+1)+'局 BP 推桌',r.bpSide]]),['備註',parsed.note||'無']];
+  document.getElementById('importPreview').innerHTML='<div class="record"><strong>解析預覽</strong><div class="detail-grid" style="margin-top:8px">'+rows.map(([k,v])=>'<div class="detail-row"><span class="muted">'+esc(k)+'</span><strong> '+esc(importFormatPreviewValue(v))+'</strong></div>').join('')+'</div></div>';
+}
+function importPopulateStaffOptions() {
+  const bp = document.getElementById('importBpStaff');
+  const reviewer = document.getElementById('importReviewer');
+  const bpRows = (staffRows || []).filter(x => x.is_bp === true);
+  const reviewerRows = (staffRows || []).filter(x => x.is_bp !== true);
+  const priorBp = bp.value;
+  const priorReviewer = reviewer.value;
+  bp.innerHTML = '<option value="">請選擇 BP</option>' + bpRows.map(x => '<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');
+  reviewer.innerHTML = '<option value="">請選擇覆核人員</option>' + reviewerRows.map(x => '<option value="'+esc(x.display_name)+'">'+esc(x.display_name)+'</option>').join('');
+  if (bpRows.some(x => String(x.id) === String(priorBp))) bp.value = priorBp;
+  if (reviewerRows.some(x => x.display_name === priorReviewer)) reviewer.value = priorReviewer;
+}
+function importSetMessage(message, isError=false) {
+  const el = document.getElementById('importParseMessage');
+  el.textContent = message;
+  el.style.color = isError ? '#ff8585' : 'var(--muted)';
+}
+document.getElementById('importParseBtn').addEventListener('click', async () => {
+  try {
+    if (!currentStaffId) throw new Error('請先登入，再使用文字匯入');
+    await ensureStaffConfig(true);
+    importPopulateStaffOptions();
+    const parsed=importParseFixedText(document.getElementById('importRawText').value);
+    if(parsed.missing.length)throw new Error('缺少或不一致資料：'+parsed.missing.join('、'));
+    // 每次解析先清除舊 BP 選擇，避免沿用上一筆匯入的人員。
+    document.getElementById('importBpStaff').value='';
+    if(!parsed.bpName)throw new Error('缺少 BP 人員名稱。請使用「BP:姓名」格式，匹配成功後才能上傳。');
+    if(parsed.recorderEntries.length!==2)throw new Error('必須同時提供小玩家上桌及下桌的兩位人員（記錄員、覆核員），匹配成功後才能上傳。');
+    const candidates=(staffRows||[]).filter(x=>x.is_bp!==true&&x.is_active!==false);
+    const matched=[];
+    for(const entry of parsed.recorderEntries){
+      const found=importFindStaffFuzzy(entry.shortName,candidates);
+      if(!found.match)throw new Error('小玩家人員「'+entry.shortName+'」'+(found.matches.length?'比對到多位人員':'找不到資料庫人員')+'，請確認姓名或先修正資料庫名稱');
+      if(matched.some(x=>String(x.id)===String(found.match.id)))throw new Error('小玩家上桌不可重複指定同一人員：'+found.match.display_name);
+      matched.push(found.match);
+      entry.staff=found.match.display_name;
+      entry.recorderId=found.match.id;
+    }
+    parsed.recorderEntries.forEach((entry,i)=>entry.role=i===0?'記錄員':'覆核員');
+    const reviewer=matched[1]||null;
+    if(!reviewer)throw new Error('覆核員未匹配成功，請檢查「小玩家上桌／下桌」第二位人員姓名。未匹配前不能上傳。');
+    parsed.reviewer=reviewer;
+    document.getElementById('importReviewer').value=reviewer.display_name;
+    const bpSelect=document.getElementById('importBpStaff');
+    if(parsed.bpName){
+      const bpMatch=importFindStaffFuzzy(parsed.bpName,(staffRows||[]).filter(x=>x.is_bp===true&&x.is_active!==false));
+      if(!bpMatch.match)throw new Error('BP 人員「'+parsed.bpName+'」'+(bpMatch.matches.length?'比對到多位 BP 人員':'找不到有效 BP 人員')+'。請修正 BP 姓名；未匹配成功不能上傳。');
+      bpSelect.value=bpMatch.match.id;
+    }
+    if(!bpSelect.value)throw new Error('BP 人員未匹配成功。請確認「BP:姓名」是否正確；未匹配前不能上傳。');
+    parsed.bpStaffId=bpSelect.value||'';
+    const indicatorAndNote=[parsed.indicatorPosition?'指標牌位置：'+parsed.indicatorPosition:'',parsed.note||''].filter(Boolean).join('\n');
+    parsed.groupNote=indicatorAndNote;
+    parsedTextImport=parsed;
+    importRenderPreview(parsed);
+    document.getElementById('importSubmitBtn').disabled=false;
+    importSetMessage('解析完成：'+matched.map((x,i)=>x.display_name+'（'+(i===0?'記錄員':'覆核員')+'）').join('、')+'。兩位人員將分別建立自己的損益紀錄；BP 明細只歸第一位記錄員。'+(parsed.bpBalanceProfit!==null&&Math.round(parsed.bpBalanceProfit)!==Math.round(parsed.bpProfit)?' 注意：BP 上下桌差額與 BP 明細合計不一致，請核對。':''));
+  } catch(e) {
+    parsedTextImport=null;
+    document.getElementById('importSubmitBtn').disabled=true;
+    importSetMessage(e.message||String(e),true);
+  }
+});
+document.getElementById('importClearBtn').addEventListener('click', () => {
+  document.getElementById('importRawText').value = '';
+  document.getElementById('importPreview').innerHTML = '';
+  document.getElementById('importBpStaff').value = '';
+  document.getElementById('importReviewer').value = '';
+  document.getElementById('importSubmitBtn').disabled = true;
+  parsedTextImport = null;
+  importSetMessage('');
+});
+document.getElementById('importSubmitBtn').addEventListener('click', async () => {
+  try {
+    if(!parsedTextImport)throw new Error('請先解析文字並預覽');
+    if(!currentStaffId||!currentStaff)throw new Error('登入狀態失效，請重新登入');
+    if(currentRole!=='admin'&&parsedTextImport.recorderEntries.some(x=>String(x.recorderId)!==String(currentStaffId)))throw new Error('目前登入帳號不是管理員，不能代其他人建立紀錄');
+    const p=parsedTextImport;
+    const bpStaffId=p.bpStaffId||document.getElementById('importBpStaff').value||'';
+    if(!p.bpName||!bpStaffId)throw new Error('BP 人員尚未匹配成功，不能上傳。請重新解析並確認 BP 姓名。');
+    if(!p.recorderEntries||p.recorderEntries.length!==2||!p.recorderEntries[0].recorderId||!p.recorderEntries[1].recorderId)throw new Error('記錄員或覆核員尚未匹配成功，不能上傳。請重新解析並確認兩位人員姓名。');
+    const primary=p.recorderEntries[0];
+    const secondary=p.recorderEntries[1]||null;
+    const reviewer=secondary||null;
+    const now=Date.now();
+    const bpRounds=p.rounds.map((r,i)=>({id:'IMPORT-'+now+'-'+i,estimatedStop:r.estimatedStop,playPosition:r.playPosition,stop:r.stop,tigerSmall:r.tigerSmall,tigerBig:r.tigerBig,small7:r.small7,big7:r.big7,super7:r.super7,bigSide:r.bigSide,bigSideEv:r.bigSideEv,side:0,bpSide:r.bpSide,bpStaffId:bpStaffId,'撲克牌點數花色':r.cards,note:''}));
+    const groups=[{
+      id:'IMPORT-'+now+'-0',groupId:'IMPORT-'+now+'-0',created:new Date().toISOString(),
+      staff:primary.staff,recorderId:primary.recorderId,recorderPushSide:primary.amount,
+      table:p.table,template:p.template,align:p.align,groupNote:p.groupNote||'',
+      reviewerAssigned:reviewer?.staff||'',schemaVersion:2,rounds:bpRounds
+    }];
+    if(secondary){
+      groups.push({
+        id:'IMPORT-'+now+'-1',groupId:'IMPORT-'+now+'-1',created:new Date().toISOString(),
+        staff:secondary.staff,recorderId:secondary.recorderId,recorderPushSide:secondary.amount,
+        table:p.table,template:p.template,align:p.align,groupNote:p.groupNote||'',
+        reviewerAssigned:primary.staff,schemaVersion:2,rounds:[]
+      });
+    }
+    const btn=document.getElementById('importSubmitBtn');btn.disabled=true;btn.textContent='上傳中…';
+    const result=await submitFormPost({action:'submitPending',records:groups},'pending');
+    if(!result)throw new Error('上傳失敗，請查看錯誤訊息後重試');
+    document.getElementById('importParseMessage').textContent='成功建立 '+groups.length+' 位人員的獨立紀錄：'+groups.map(x=>x.staff+' '+(x.recorderPushSide>=0?'+':'')+fmtNum(x.recorderPushSide)).join('；')+'。BP 兩局只歸屬 '+primary.staff+'。';
+    document.getElementById('importPreview').innerHTML='';
+    document.getElementById('importRawText').value='';
+    document.getElementById('importBpStaff').value='';
+    document.getElementById('importReviewer').value='';
+    parsedTextImport=null;
+    await refreshCashSession();
+  }catch(e){importSetMessage(e.message||String(e),true)}
+  finally{const btn=document.getElementById('importSubmitBtn');btn.disabled=!parsedTextImport;btn.textContent='確認並上傳資料'}
+});
+document.querySelector('.tabbar .tab[data-tab="importTab"]').addEventListener('click', async () => {
+  try {
+    if (currentStaffId) await ensureStaffConfig();
+    importPopulateStaffOptions();
+  } catch (e) {
+    importSetMessage('人員名單載入失敗：' + (e.message || e), true);
+  }
+});
 
 </script></body></html>
