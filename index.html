@@ -44,7 +44,7 @@ header .cash-head input[readonly]{background:#17243a;color:var(--green);border-c
   <div class="field"><div class="toolbar" style="justify-content:flex-end;margin-bottom:6px"><button class="secondary small" type="button" id="importPasteBtn">貼上文字</button></div><textarea id="importRawText" rows="15" style="min-height:260px" placeholder="小玩家上桌：涂100000，罗100000&#10;桌號：g1&#10;目标：黑桃7&#10;缝：里面平外面漏白&#10;範本：105&#10;估：105&#10;停：100&#10;出：104出&#10;推桌：-3000&#10;余：97000&#10;同桌人員：小罗&#10;&#10;BP:一铭&#10;上桌：700000&#10;小6: +660000&#10;大6:0&#10;小7: 0&#10;大7:0&#10;7殺6:-15000&#10;莊/閒：&#10;庄闲ev：-9.8%&#10;下桌：1145000"></textarea></div>
   <div class="grid" style="margin-top:10px">
     <div class="field"><label for="importBpStaff">BP 人員</label><select id="importBpStaff"><option value="">請選擇 BP</option></select></div>
-    <div class="field"><label for="importReviewer">同桌人員（僅供歷史紀錄參考，不再進行覆核）</label><select id="importReviewer"><option value="">請選擇覆核人員</option></select></div>
+    <div class="field"><label for="importReviewer">同桌人員</label><select id="importReviewer"><option value="">請選擇覆核人員</option></select></div>
   </div>
   <div class="actions"><button class="secondary" type="button" id="importParseBtn">解析並預覽</button><button class="secondary" type="button" id="importClearBtn">清空</button></div>
   <div id="importParseMessage" class="footnote" aria-live="polite"></div>
@@ -924,10 +924,14 @@ function importParseFixedText(raw) {
   const bigSideRaw=getBpLine('莊/閒','庄/闲','大注莊/閒','大注庄/闲');
   rawFields.bigSide=bigSideRaw;
   const evRaw=getBpLine('庄闲ev','莊閒EV','大注EV','大注EV值','EV');
-  const evNum=evRaw.trim()===''?null:importParseAmount(evRaw.replace(/%/g,''));
+  const evValues=importSplitAmounts(evRaw.replace(/%/g,''));
+  const evNum=evValues.length?evValues[0]:(evRaw.trim()===''?null:importParseAmount(evRaw.replace(/%/g,'')));
   const bpPush=importParseAmount(getBp('BP推桌','BP推桌輸贏','BP推桌输赢','庄闲推桌','莊閒推桌'));
   let roundCount=1;
-  if(fieldDefs.some(([id])=>importSplitAmounts(rawFields[id]).length>1))roundCount=2;
+  // 任一逐局欄位（包含大注莊閒或 EV）出現兩個金額，就建立兩局。
+  if(fieldDefs.some(([id])=>importSplitAmounts(rawFields[id]).length>1)
+    || importSplitAmounts(bigSideRaw).length>1
+    || evValues.length>1) roundCount=2;
   const rounds=Array.from({length:roundCount},(_,i)=>{
     const r={
       tigerSmall:importParseAssignedRound(rawFields.tigerSmall,i,roundCount),
@@ -936,7 +940,7 @@ function importParseFixedText(raw) {
       big7:i===0?importSplitAmounts(rawFields.big7).reduce((a,v)=>a+v,0):0,
       super7:importParseAssignedRound(rawFields.super7,i,roundCount),
       bigSide:importParseAssignedRound(rawFields.bigSide,i,roundCount),
-      bigSideEv:i===0&&importParseAssignedRound(rawFields.bigSide,i,roundCount)!==0?evNum:null,
+      bigSideEv:evValues.length>1?(evValues[i]??null):(i===0?evNum:null),
       bpSide:i===0?bpPush:0,
       cards,estimatedStop,playPosition,stop
     };
