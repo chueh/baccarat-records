@@ -78,7 +78,7 @@ function finishStagedEdit(){if(editingStagedIndex<0)return true;if(!roundValid()
 document.getElementById('addRoundBtn').onclick=()=>{if(editingStagedIndex>=0){finishStagedEdit();document.getElementById('estimatedStop').focus();return;}if(!roundValid())return;stagedRounds.push(readRoundFromForm());clearRoundFields();updateRoundDraftStatus();document.getElementById('estimatedStop').focus()};
 form.addEventListener('submit',e=>{e.preventDefault();const reviewerBeforeSave=reviewerSelect.value;const reviewerFixedBeforeSave=reviewerLock.checked;const pushQuick=!!document.getElementById('side').value.trim();const required=pushQuick?[]:[['table','桌號'],['template','範本'],['align','平縫/加減幾張']];const missing=required.filter(([id])=>!document.getElementById(id).value.trim()).map(([,label])=>label);if(missing.length){alert('以下共用資料必須填寫：\n\n'+missing.join('、'));return}if(!reviewerSelect.value.trim()){alert('請先指定覆核人員');reviewerSelect.focus();return}if(!roundValid())return;const rounds=stagedRounds.concat([readRoundFromForm()],editingTailRounds);const pushEntered=!!document.getElementById('side').value.trim();const common={staff:staffSelect.value.trim(),table:document.getElementById('table').value.trim(),template:document.getElementById('template').value.trim(),align:document.getElementById('align').value.trim(),reviewerAssigned:reviewerSelect.value.trim()};const groupId=editingGroupId||('G'+Date.now().toString()+Math.random().toString(16).slice(2));const group=Object.assign({},common,{id:groupId,groupId,created:new Date().toISOString(),schemaVersion:2,rounds});if(editingGroupId){const at=data.findIndex(x=>x.groupId===editingGroupId||x.id===editingGroupId);if(at>=0)data[at]=normalizeMainRecord(group);else data.unshift(normalizeMainRecord(group))}else data.unshift(normalizeMainRecord(group));persist();if(savedUrl){submitFormPost({action:'submitPending',records:[group]},'pending')}else{alert('主紀錄已保存於本機。尚未設定雲端網址。')}form.reset();stagedRounds=[];editingGroupId=null;editingRoundIndex=-1;editingTailRounds=[];editingStagedIndex=-1;stagedEditBuffer=null;clearRoundFields();updateRoundDraftStatus();staffLock.checked=localStorage.getItem(LOCKKEY)==='1';if(staffLock.checked)staffSelect.value=common.staff;reviewerLock.checked=reviewerFixedBeforeSave||localStorage.getItem(REVIEWER_LOCK_KEY)==='1';if(reviewerLock.checked)reviewerSelect.value=reviewerBeforeSave;document.getElementById('table').focus()});
 document.getElementById('clearForm').onclick=()=>{stagedRounds=[];editingGroupId=null;editingRoundIndex=-1;editingTailRounds=[];editingStagedIndex=-1;stagedEditBuffer=null;form.reset();clearRoundFields();updateRoundDraftStatus();document.querySelector('#entryForm button[type=submit]').textContent='＋ 儲存整筆紀錄';staffLock.checked=localStorage.getItem(LOCKKEY)==='1';if(staffLock.checked)staffSelect.value=localStorage.getItem('tableNotesLastStaff')||'';reviewerLock.checked=localStorage.getItem(REVIEWER_LOCK_KEY)==='1';if(reviewerLock.checked)reviewerSelect.value=localStorage.getItem(REVIEWER_LAST_KEY)||''};document.getElementById('search').addEventListener('input',render);
-function bpDisplayRound(r){const raw=String(r?.bpStaffId||r?.bp_staff_id||r?.bpStaff||'').trim();if(!raw)return '未指定（記錄人員）';return staffRows.find(x=>String(x.id)===raw)?.display_name||raw}function bpSummary(g){const rounds=g?.rounds||[];const names=[...new Set(rounds.map(r=>bpDisplayRound(r)).filter(x=>x!=='未指定（記錄人員）'))];return names.length?names.join('、'):'未指定（記錄人員）'}function bpDisplay(g){return bpSummary(g)}function formatGroup(g){const rounds=(g.rounds||[makeRoundFromLegacy(g)]);return '記錄人員：'+(g.staff||'')+'\n桌號：'+(g.table||'')+'\n範本：'+(g.template||'')+'\n平縫/加減幾張：'+(g.align||'')+(Number(g.recorderPushSide||0)!==0?'\n記錄員推桌輸贏：'+fmtNum(g.recorderPushSide):'')+(g.groupNote?'\n備註／指標牌位置：'+g.groupNote:'')+'\n'+rounds.map((r,i)=>'【第 '+(i+1)+' 局】\nBP 人員：'+bpDisplayRound(r)+'\n'+formatted(r)).join('\n\n')}function signedTotal(r){if(r&&Array.isArray(r.rounds))return Math.round(Number(r.recorderPushSide||0))+r.rounds.reduce((a,x)=>a+signedTotal(x),0);return ['tigerSmall','tigerBig','small7','big7','super7','bigSide','side','bpSide'].reduce((sum,id)=>sum+Math.round(Number(String(r[id]||0).replace(/,/g,''))||0),0)}
+function bpDisplayRound(r){const raw=String(r?.bpStaffId||r?.bp_staff_id||r?.bpStaff||'').trim();if(!raw)return '未指定（記錄人員）';return staffRows.find(x=>String(x.id)===raw)?.display_name||raw}function bpSummary(g){const rounds=g?.rounds||[];const names=[...new Set(rounds.map(r=>bpDisplayRound(r)).filter(x=>x!=='未指定（記錄人員）'))];return names.length?names.join('、'):'未指定（記錄人員）'}function bpDisplay(g){return bpSummary(g)}function formatGroup(g){const rounds=(g.rounds||[makeRoundFromLegacy(g)]);/* 用整筆總輸贏扣除各局輸贏，反推出群組層級的記錄員推桌；避免 API metadata 欄位漏回傳時顯示成 0。 */const roundsTotal=rounds.reduce((sum,r)=>sum+signedTotal(r),0);const recorderPush=Math.round(signedTotal(g)-roundsTotal);return '記錄人員：'+(g.staff||'')+'\n桌號：'+(g.table||'')+'\n範本：'+(g.template||'')+'\n平縫/加減幾張：'+(g.align||'')+'\n推桌輸贏：'+fmtNum(recorderPush)+(g.groupNote?'\n'+g.groupNote:'')+'\n'+rounds.map((r,i)=>'【第 '+(i+1)+' 局】\nBP 人員：'+bpDisplayRound(r)+'\n'+formatted(r)).join('\n\n')}function signedTotal(r){if(r&&Array.isArray(r.rounds))return Math.round(Number(r.recorderPushSide||0))+r.rounds.reduce((a,x)=>a+signedTotal(x),0);return ['tigerSmall','tigerBig','small7','big7','super7','bigSide','side','bpSide'].reduce((sum,id)=>sum+Math.round(Number(String(r[id]||0).replace(/,/g,''))||0),0)}
 function fmtNum(v){if(v===null||v===undefined||String(v).trim()==='')return '';const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?Math.round(n).toLocaleString('en-US'):String(v)}
 function displayLabel(f){return ({'小6':'小6','大6':'大6','小7':'小7','大7':'大7','7殺6':'7殺6','推桌輸贏':'推桌輸贏'})[f]||f} function displayField(f,v){if(['小6','大6','小7','大7','7殺6','大注莊/閒','推桌輸贏','BP推桌輸贏','輸贏','桌號','預估位置','停牌位置','實際出現位置'].includes(f))return fmtNum(v);return v}
 function cardText(v){return String(v||'').replace(/[♠♥♦♣]/g,'').replace(/(^|\s)10(?=\s|$)/g,'$1T').trim()}function reviewCardText(v){return String(v||'').trim().split(/\s+/).filter(Boolean).map(c=>c.replace(/^10(?=[♠♥♦♣])/,'T')).join('、')}
@@ -196,7 +196,7 @@ function historyDate(v){let d=v instanceof Date?new Date(v.getTime()):new Date(v
   const roundFields=[
     ['預估位置','estimatedStop'],['停牌位置','playPosition'],['實際出現位置','stop'],
     ['小6','tigerSmall'],['大6','tigerBig'],['小7','small7'],['大7','big7'],
-    ['7殺6','super7'],['大注莊/閒','bigSide'],['大注EV','bigSideEv'],['推桌輸贏','side'],['BP推桌輸贏','bpSide'],
+    ['7殺6','super7'],['大注莊/閒','bigSide'],['大注EV','bigSideEv'],['BP推桌輸贏','bpSide'],
     ['撲克牌點數花色','撲克牌點數'],['備註','note']
   ];
   const valueOf=(obj,key,alt)=>obj[key]!==undefined&&obj[key]!==null?obj[key]:(alt?obj[alt]:undefined);
@@ -204,7 +204,8 @@ function historyDate(v){let d=v instanceof Date?new Date(v.getTime()):new Date(v
     const rounds=Array.isArray(r.rounds)?r.rounds:[];
     const common=[
       ['桌號',r.table||r['桌號']],['範本',r.template||r['範本']],
-      ['平縫/加減幾張',r.align||r['平縫/加減幾張']]
+      ['平縫/加減幾張',r.align||r['平縫/加減幾張']],
+      ['備註',r.recorderNote||r.recorder_note||r.groupNote||r.recorder_note||'']
     ].filter(x=>x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='')
       .map(([k,v])=>k+'：'+displayField(k,v)).join('\n');
     const roundDetails=rounds.map((rr,ri)=>{
@@ -220,6 +221,7 @@ function historyDate(v){let d=v instanceof Date?new Date(v.getTime()):new Date(v
     const detail=[
       '記錄人員：'+(r.staff||r['記錄人員']||''),
       '同桌人員：'+(r.reviewerAssigned||r['覆核人員']||r['確認人員']||''),
+      '推桌輸贏：'+(Number(r.recorderPushSide||0)>=0?'+':'')+fmtNum(Number(r.recorderPushSide||0)),
       common,
       roundDetails,
       '整筆合計：'+(signedTotal(r)>=0?'+':'')+fmtNum(signedTotal(r))
@@ -861,8 +863,14 @@ function importGetNote(lines) {
   return [first,...lines.slice(i+1)].filter(Boolean).join('\n').trim();
 }
 function importFindStaffFuzzy(name, candidates) {
-  const simpToTrad={'鸣':'鳴','铭':'銘','罗':'羅','涂':'塗','刘':'劉','龙':'龍','马':'馬','万':'萬','叶':'葉','陈':'陳','杨':'楊','赵':'趙','吴':'吳','郑':'鄭','张':'張','黄':'黃','孙':'孫','许':'許','谢':'謝','苏':'蘇','冯':'馮','邓':'鄧','吕':'呂','周':'週','钟':'鍾','严':'嚴','龚':'龔','庄':'莊','台':'臺','发':'發','后':'後','里':'裡','余':'餘','范':'範','云':'雲','东':'東','乐':'樂','国':'國','华':'華','伟':'偉','杰':'傑','涛':'濤','强':'強','军':'軍','宁':'寧','洁':'潔','静':'靜','丽':'麗','艳':'艷','秀':'秀','娟':'娟','兰':'蘭','凤':'鳳','荣':'榮','贵':'貴','宝':'寶','庆':'慶','诚':'誠','贤':'賢','聪':'聰','艺':'藝','业':'業','开':'開','关':'關','门':'門','东':'東','晓':'曉','阳':'陽','明':'明','国':'國'};
-  const norm=v=>Array.from(String(v||'').trim().replace(/[\s·._-]/g,'')).map(ch=>simpToTrad[ch]||ch).join('').toLowerCase();
+  const simpToTrad={'鸣':'鳴','铭':'名','銘':'名','罗':'羅','涂':'塗','刘':'劉','龙':'龍','马':'馬','万':'萬','叶':'葉','陈':'陳','杨':'楊','赵':'趙','吴':'吳','郑':'鄭','张':'張','黄':'黃','孙':'孫','许':'許','谢':'謝','苏':'蘇','冯':'馮','邓':'鄧','吕':'呂','周':'週','钟':'鍾','严':'嚴','龚':'龔','庄':'莊','台':'臺','发':'發','后':'後','里':'裡','余':'餘','范':'範','云':'雲','东':'東','乐':'樂','国':'國','华':'華','伟':'偉','杰':'傑','涛':'濤','强':'強','军':'軍','宁':'寧','洁':'潔','静':'靜','丽':'麗','艳':'艷','秀':'秀','娟':'娟','兰':'蘭','凤':'鳳','荣':'榮','贵':'貴','宝':'寶','庆':'慶','诚':'誠','贤':'賢','聪':'聰','艺':'藝','业':'業','开':'開','关':'關','门':'門','东':'東','晓':'曉','阳':'陽','明':'明','国':'國'};
+  // 姓名別名：簡繁字先標準化，再處理使用者指定的同名別稱。
+  // 沈智與阿智視為同一人；羅/罗、劉/刘已由 simpToTrad 統一。
+  const norm=v=>{
+    let value=Array.from(String(v||'').trim().replace(/[\s·._-]/g,'')).map(ch=>simpToTrad[ch]||ch).join('').toLowerCase();
+    value=value.replace(/沈智/g,'阿智');
+    return value;
+  };
   const key=norm(name);
   if(!key)return {match:null,matches:[]};
   const matches=candidates.filter(x=>norm(x.display_name).includes(key));
@@ -940,8 +948,7 @@ function importParseFixedText(raw) {
   const hasBpData=bpLines.length>0&&(fieldDefs.some(([id])=>rawFields[id].trim()!=='')||bigSideRaw.trim()!==''||evNum!==null||bpPush!==0);
   const missing=[];
   if(!table)missing.push('桌號');
-  if(!template)missing.push('範本');
-  if(!cards)missing.push('目標／牌面');
+  // 範本、牌面、估/停/出、縫及指標牌均為選填；未填時仍可只記錄上下桌損益。
   if(!upEntries.length)missing.push('小玩家上桌：姓名及金額');
   if(!downEntries.length)missing.push('小玩家下桌：姓名及金額');
   if(upEntries.length!==downEntries.length)missing.push('小玩家上桌與下桌人數不一致');
@@ -1030,12 +1037,12 @@ document.getElementById('importParseBtn').addEventListener('click', async () => 
     }
     if(!bpSelect.value)throw new Error('BP 人員未匹配成功。請確認「BP:姓名」是否正確；未匹配前不能上傳。');
     parsed.bpStaffId=bpSelect.value||'';
-    const indicatorAndNote=[parsed.indicatorPosition?'指標牌位置：'+parsed.indicatorPosition:'',parsed.note||''].filter(Boolean).join('\n');
+    const indicatorAndNote=[parsed.indicatorPosition?'指標牌位置：'+parsed.indicatorPosition:'',parsed.note?'備註：'+parsed.note:''].filter(Boolean).join('\n');
     parsed.groupNote=indicatorAndNote;
     parsedTextImport=parsed;
     importRenderPreview(parsed);
     document.getElementById('importSubmitBtn').disabled=false;
-    importSetMessage('解析完成：'+matched.map((x,i)=>x.display_name+'（'+(i===0?'記錄員':'覆核員')+'）').join('、')+'。兩位人員將分別建立自己的損益紀錄；BP 明細只歸第一位記錄員。'+(parsed.bpBalanceProfit!==null&&Math.round(parsed.bpBalanceProfit)!==Math.round(parsed.bpProfit)?' 注意：BP 上下桌差額與 BP 明細合計不一致，請核對。':''));
+    importSetMessage('解析完成：'+matched.map((x,i)=>x.display_name+'（'+(i===0?'記錄員':'覆核員')+'）').join('、')+'。兩位人員將分別建立自己的上下桌損益紀錄；未填寫牌面／範本／位置等資料時，會以純損益方式記錄；BP 明細只歸第一位記錄員。'+(parsed.bpBalanceProfit!==null&&Math.round(parsed.bpBalanceProfit)!==Math.round(parsed.bpProfit)?' 注意：BP 上下桌差額與 BP 明細合計不一致，請核對。':''));
   } catch(e) {
     parsedTextImport=null;
     document.getElementById('importSubmitBtn').disabled=true;
@@ -1068,14 +1075,14 @@ document.getElementById('importSubmitBtn').addEventListener('click', async () =>
     const groups=[{
       id:'IMPORT-'+now+'-0',groupId:'IMPORT-'+now+'-0',created:new Date().toISOString(),
       staff:primary.staff,recorderId:primary.recorderId,recorderPushSide:primary.amount,
-      table:p.table,template:p.template,align:p.align,groupNote:p.groupNote||'',
+      table:p.table,template:p.template||'未填寫',align:p.align||'',groupNote:p.groupNote||'',
       reviewerAssigned:reviewer?.staff||'',schemaVersion:2,rounds:bpRounds
     }];
     if(secondary){
       groups.push({
         id:'IMPORT-'+now+'-1',groupId:'IMPORT-'+now+'-1',created:new Date().toISOString(),
         staff:secondary.staff,recorderId:secondary.recorderId,recorderPushSide:secondary.amount,
-        table:p.table,template:p.template,align:p.align,groupNote:p.groupNote||'',
+        table:p.table,template:p.template||'未填寫',align:p.align||'',groupNote:'',
         reviewerAssigned:primary.staff,schemaVersion:2,rounds:[]
       });
     }
