@@ -43,7 +43,7 @@ header .cash-head input[readonly]{background:#17243a;color:var(--green);border-c
   <div class="toolbar"><h2 class="section-title" style="margin:0">固定格式文字匯入</h2><span class="count">解析後直接寫入歷史紀錄</span></div>
   <div class="field"><div class="toolbar" style="justify-content:flex-end;margin-bottom:6px"><button class="secondary small" type="button" id="importPasteBtn">貼上文字</button></div><textarea id="importRawText" rows="15" style="min-height:260px" placeholder="小玩家上桌：涂100000，罗100000&#10;桌號：g1&#10;目标：黑桃7&#10;缝：里面平外面漏白&#10;範本：105&#10;估：105&#10;停：100&#10;出：104出&#10;推桌：-3000&#10;余：97000&#10;同桌人員：小罗&#10;&#10;BP:一铭&#10;上桌：700000&#10;小6: +660000&#10;大6:0&#10;小7: 0&#10;大7:0&#10;7殺6:-15000&#10;莊/閒：&#10;庄闲ev：-9.8%&#10;下桌：1145000"></textarea></div>
   <div class="grid" style="margin-top:10px">
-    <div class="field"><label for="importBpStaff">BP 人員（選擇阿涂所屬的 BP 人員）</label><select id="importBpStaff"><option value="">請選擇 BP</option></select></div>
+    <div class="field"><label for="importBpStaff">BP 人員</label><select id="importBpStaff"><option value="">請選擇 BP</option></select></div>
     <div class="field"><label for="importReviewer">同桌人員（僅供歷史紀錄參考，不再進行覆核）</label><select id="importReviewer"><option value="">請選擇覆核人員</option></select></div>
   </div>
   <div class="actions"><button class="secondary" type="button" id="importParseBtn">解析並預覽</button><button class="secondary" type="button" id="importClearBtn">清空</button></div>
@@ -239,12 +239,15 @@ document.getElementById('historyRefresh').onclick=async()=>{const b=document.get
   const sel=document.getElementById('profitStaff');
   // 下拉選單只顯示目前啟用的人員；歷史紀錄本身仍保留停用人員姓名與損益。
   const activeNames=new Set((staffRows||[]).filter(x=>x.is_active===true).map(x=>String(x.display_name||'').trim()).filter(Boolean));
-  const names=[...new Set(cloudHistory.flatMap(g=>(g.rounds||[]).flatMap(r=>{
-    const bpId=String(r.bpStaffId||r.bp_staff_id||'').trim();
-    const bpName=bpId?staffRows.find(x=>String(x.id)===bpId)?.display_name||'':'';
+  // 人員篩選名單必須包含群組層級推桌損益的記錄員，即使該筆沒有任何牌局/BP rounds。
+  const names=[...new Set(cloudHistory.flatMap(g=>{
     const recorder=String(g.staff||g['記錄人員']||'').trim();
-    return (bpName?[recorder,bpName]:[recorder]).filter(n=>n&&activeNames.has(n));
-  })))].sort();
+    const bpNames=(g.rounds||[]).map(r=>{
+      const bpId=String(r.bpStaffId||r.bp_staff_id||'').trim();
+      return bpId?(staffRows.find(x=>String(x.id)===bpId)?.display_name||''):'';
+    });
+    return [recorder,...bpNames].filter(n=>n&&activeNames.has(n));
+  }))].sort();
   const prior=sel.value;
   sel.innerHTML='<option value="">全部人員</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
   if(names.includes(prior))sel.value=prior;
@@ -905,7 +908,7 @@ function importParseFixedText(raw) {
   const getMain=(...keys)=>importGetValue(mainLines,keys);
   const getBp=(...keys)=>importGetValue(bpLines,keys);
   const getBpLine=(...keys)=>{const wanted=keys.map(importNormalizeKey);for(const line of bpLines){const m=String(line).match(/^\s*([^:：]+)\s*[:：]\s*(.*?)\s*$/);if(m&&wanted.includes(importNormalizeKey(m[1])))return m[2].trim()}return ''};
-  const table=getMain('桌號','桌号'), cards=getMain('目标','目標','牌面','撲克牌點數花色','扑克牌点数花色');
+  const table=getMain('桌號','桌号'), cards=getMain('目标','目標','牌面','指示牌','指示牌面','指标牌','指標牌','撲克牌點數花色','扑克牌点数花色');
   const align=getMain('缝','縫','平縫/加減幾張','平缝/加减几张'), template=getMain('範本','范本');
   const estimatedStop=getMain('估','預估位置','预估位置'), playPosition=getMain('停','停牌位置'), stop=getMain('出','實際出現位置','实际出现位置');
   const remaining=getMain('余','餘','剩餘資金','剩余资金');
@@ -1072,13 +1075,18 @@ document.getElementById('importSubmitBtn').addEventListener('click', async () =>
     const reviewer=secondary||null;
     const now=Date.now();
     const bpRounds=p.rounds.map((r,i)=>({id:'IMPORT-'+now+'-'+i,estimatedStop:r.estimatedStop,playPosition:r.playPosition,stop:r.stop,tigerSmall:r.tigerSmall,tigerBig:r.tigerBig,small7:r.small7,big7:r.big7,super7:r.super7,bigSide:r.bigSide,bigSideEv:r.bigSideEv,side:0,bpSide:r.bpSide,bpStaffId:bpStaffId,'撲克牌點數花色':r.cards,note:''}));
-    const groups=[{
-      id:'IMPORT-'+now+'-0',groupId:'IMPORT-'+now+'-0',created:new Date().toISOString(),
-      staff:primary.staff,recorderId:primary.recorderId,recorderPushSide:primary.amount,
-      table:p.table,template:p.template||'未填寫',align:p.align||'',groupNote:p.groupNote||'',
-      reviewerAssigned:reviewer?.staff||'',schemaVersion:2,rounds:bpRounds
-    }];
-    if(secondary){
+    const groups=[];
+    // 記錄員有實際推桌損益時建立紀錄；即使推桌損益為 0，只要有 BP 牌局資料，仍須建立以承載 BP 明細。
+    if(Number(primary.amount)!==0 || p.hasBpData){
+      groups.push({
+        id:'IMPORT-'+now+'-0',groupId:'IMPORT-'+now+'-0',created:new Date().toISOString(),
+        staff:primary.staff,recorderId:primary.recorderId,recorderPushSide:primary.amount,
+        table:p.table,template:p.template||'未填寫',align:p.align||'',groupNote:p.groupNote||'',
+        reviewerAssigned:reviewer?.staff||'',schemaVersion:2,rounds:bpRounds
+      });
+    }
+    // 第二位同桌人員只有在實際損益不為 0 時才建立獨立紀錄；0 元不新增空白紀錄。
+    if(secondary && Number(secondary.amount)!==0){
       groups.push({
         id:'IMPORT-'+now+'-1',groupId:'IMPORT-'+now+'-1',created:new Date().toISOString(),
         staff:secondary.staff,recorderId:secondary.recorderId,recorderPushSide:secondary.amount,
@@ -1086,10 +1094,13 @@ document.getElementById('importSubmitBtn').addEventListener('click', async () =>
         reviewerAssigned:primary.staff,schemaVersion:2,rounds:[]
       });
     }
+    if(groups.length===0)throw new Error('兩位小玩家的推桌損益皆為 0，且沒有 BP 牌局資料；沒有需要新增的紀錄。');
     const btn=document.getElementById('importSubmitBtn');btn.disabled=true;btn.textContent='上傳中…';
     const result=await submitFormPost({action:'submitPending',records:groups},'pending');
     if(!result)throw new Error('上傳失敗，請查看錯誤訊息後重試');
-    document.getElementById('importParseMessage').textContent='成功建立 '+groups.length+' 位人員的獨立紀錄：'+groups.map(x=>x.staff+' '+(x.recorderPushSide>=0?'+':'')+fmtNum(x.recorderPushSide)).join('；')+'。BP 兩局只歸屬 '+primary.staff+'。';
+    const skippedNames=p.recorderEntries.filter(x=>Number(x.amount)===0 && !(x===primary && p.hasBpData)).map(x=>x.shortName+' 損益為 0 且無需承載 BP 明細，未建立紀錄');
+    const skippedZero=skippedNames.length?'；'+skippedNames.join('；'):'';
+    document.getElementById('importParseMessage').textContent='成功建立 '+groups.length+' 筆紀錄：'+groups.map(x=>x.staff+' '+(x.recorderPushSide>=0?'+':'')+fmtNum(x.recorderPushSide)).join('；')+skippedZero+(p.hasBpData?'。BP 牌局歸屬 '+primary.staff+'。':'。');
     document.getElementById('importPreview').innerHTML='';
     document.getElementById('importRawText').value='';
     document.getElementById('importBpStaff').value='';
