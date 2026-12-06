@@ -66,11 +66,22 @@ header .cash-head input[readonly]{background:#17243a;color:var(--green);border-c
   <div class="actions"><button class="secondary" type="button" id="importParseBtn">解析並預覽</button><button class="secondary" type="button" id="importClearBtn">清空</button></div>
   <div id="importParseMessage" class="footnote" aria-live="polite"></div>
   <div id="importPreview" style="margin-top:12px"></div>
+  <section id="staffAliasManager" class="record" style="display:none;margin-top:14px">
+    <div class="toolbar"><strong>姓名別名管理（僅管理員）</strong><button class="secondary small" type="button" id="staffAliasRefresh">重新載入</button></div>
+    <div class="grid" style="margin-top:8px">
+      <div class="field"><label for="staffAliasTarget">正式人員</label><select id="staffAliasTarget"><option value="">選擇正式人員</option></select></div>
+      <div class="field"><label for="staffAliasInput">新增別名</label><input id="staffAliasInput" type="text" placeholder="輸入要辨識的姓名"></div>
+    </div>
+    <div class="actions"><button class="secondary" type="button" id="staffAliasAdd">新增別名</button></div>
+    <div id="staffAliasList" class="footnote" style="margin-top:8px">載入別名資料中…</div>
+  </section>
   <div class="actions"><button class="primary" type="button" id="importSubmitBtn" disabled>確認並上傳資料</button></div>
 </section></div>
 </main><nav class="tabbar bottom iosbar" aria-label="主要分頁"><button class="tab active" data-tab="importTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v4h16v-4"/></svg><span>文字匯入</span></button><button class="tab" data-tab="historyTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>歷史紀錄</span></button><button class="tab" data-tab="profitTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 5-7"/><path d="M16 6h3v3"/></svg><span>損益列表</span></button><button class="tab" data-tab="recordTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7h-6v7H3z"/></svg><span>記錄頁</span></button><button class="tab" data-tab="reviewTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l2 2h3v15H4V6h3z"/><path d="M8 11h8M8 15h5M8 8h8"/><path d="m15 17 2 2 4-4"/></svg><span>覆核</span></button></nav><script>
 const KEY='tableNotesV2',URLKEY='tableNotesSheetUrl';
 let staffRows=[]; // Must exist before the first render() call
+let staffAliasRows=[];
+let staffNameCharMap={};
 const V2_GROUP_SCHEMA=2;
 const ROUND_FIELDS=['estimatedStop','playPosition','stop','tigerSmall','tigerBig','small7','big7','super7','bigSide','bigSideEv','side','bpSide','撲克牌點數花色','note'];
 const COMMON_FIELDS=['staff','table','template','align','reviewerAssigned'];
@@ -715,7 +726,7 @@ function asArray(v){if(Array.isArray(v))return v;if(v&&Array.isArray(v.items))re
 async function rpc(name,args={}){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
 function toRound(row){return {id:String(row.id||row.legacy_round_id||('R'+Math.random().toString(36).slice(2))),bpStaffId:row.bp_staff_id||'',created:row.created_at||'',estimatedStop:row.estimated_stop??'',playPosition:row.play_position??'',stop:row.actual_stop??'',tigerSmall:row.tiger_small??'',tigerBig:row.tiger_big??'',small7:row.small7??'',big7:row.big7??'',super7:row.super7??'',bigSide:row.big_side??'',bigSideEv:row.big_side_ev??'',side:row.push_side??'',bpSide:row.bp_push_side??'',note:row.note??'','撲克牌點數花色':row.cards??''}}
 async function toGroup(row){const raw=await rpc('api_get_group_rounds',{p_group_id:row.id});const rounds=asArray(raw).map(toRound);let legacyBpId=null,groupMeta=null;try{const q=await rpc('api_get_group_recorder_meta',{p_group_id:row.id});groupMeta=q||null;legacyBpId=q?.bp_staff_id||null}catch(e){}if(legacyBpId)rounds.forEach(r=>{if(!r.bpStaffId)r.bpStaffId=legacyBpId});const recorder=staffRows.find(x=>String(x.id)===String(groupMeta?.recorder_id||row.recorder_id));return {id:String(row.id),groupId:String(row.id),created:row.created_at||row.submitted_at||'',staff:recorder?.display_name||row.recorder_name||'',recorderId:groupMeta?.recorder_id||row.recorder_id||'',recorderPushSide:Number(groupMeta?.recorder_push_side||0),groupNote:groupMeta?.recorder_note||'',recorderNickname:row.recorder_nickname||'',table:row.table_name||'',template:row.template||'',align:row.align||'',reviewerAssigned:row.reviewer_name||'',assignedReviewerId:row.assigned_reviewer_id||'',reviewNote:row.review_note||'',reviewer:row.reviewed_by_name||'',reviewedAt:row.reviewed_at||'',reviewed:row.status==='completed',uploaded:row.status==='completed',status:row.status,rounds,schemaVersion:2}}
-async function refreshStaffConfig(){staffRows=asArray(await rpc('api_get_staff'));const sheetsExportButton=document.getElementById('historyExportSheets');if(sheetsExportButton)sheetsExportButton.style.display=currentRole==='admin'?'':'none';loadStaffConfig(staffRows.filter(x=>x.is_bp!==true).map(x=>x.display_name));const mine=staffRows.find(x=>x.id===currentStaffId);if(!mine)throw new Error('目前登入帳號尚未綁定有效員工資料');currentStaff=mine;const identity=document.getElementById('currentStaffDisplay');if(identity){identity.textContent=mine.nickname_id||mine.display_name||'已登入';identity.title='登入人員：'+(mine.display_name||'')+(mine.nickname_id?'（ID：'+mine.nickname_id+'）':'');}staffSelect.innerHTML='<option value="">人員</option><option value="'+esc(mine.display_name)+'">'+esc(mine.display_name)+'</option>';staffSelect.value=mine.display_name;staffSelect.disabled=true;staffSelect.title='登入身份：'+mine.display_name;const reviewerRows=staffRows.filter(x=>x.is_bp!==true);reviewerSelect.innerHTML='<option value="">未指定</option>'+reviewerRows.map(x=>'<option value="'+esc(x.display_name)+'">'+esc(x.display_name)+'</option>').join('');const bpSelect=document.getElementById('bpStaff');const priorBp=bpSelect.value;const bpRows=staffRows.filter(x=>x.is_bp===true);bpSelect.innerHTML='<option value="">未指定 BP</option>'+bpRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');bpSelect.value=bpRows.some(x=>String(x.id)===String(priorBp))?priorBp:'';const savedReviewer=localStorage.getItem(REVIEWER_LAST_KEY)||'';reviewerSelect.value=savedReviewer;reviewerLock.checked=localStorage.getItem(REVIEWER_LOCK_KEY)==='1';reviewerSelect.disabled=false;return staffRows.map(x=>x.display_name)}
+async function refreshStaffConfig(){staffRows=asArray(await rpc('api_get_staff'));await refreshStaffNameMatchData();const sheetsExportButton=document.getElementById('historyExportSheets');if(sheetsExportButton)sheetsExportButton.style.display=currentRole==='admin'?'':'none';loadStaffConfig(staffRows.filter(x=>x.is_bp!==true).map(x=>x.display_name));const mine=staffRows.find(x=>x.id===currentStaffId);if(!mine)throw new Error('目前登入帳號尚未綁定有效員工資料');currentStaff=mine;const identity=document.getElementById('currentStaffDisplay');if(identity){identity.textContent=mine.nickname_id||mine.display_name||'已登入';identity.title='登入人員：'+(mine.display_name||'')+(mine.nickname_id?'（ID：'+mine.nickname_id+'）':'');}staffSelect.innerHTML='<option value="">人員</option><option value="'+esc(mine.display_name)+'">'+esc(mine.display_name)+'</option>';staffSelect.value=mine.display_name;staffSelect.disabled=true;staffSelect.title='登入身份：'+mine.display_name;const reviewerRows=staffRows.filter(x=>x.is_bp!==true);reviewerSelect.innerHTML='<option value="">未指定</option>'+reviewerRows.map(x=>'<option value="'+esc(x.display_name)+'">'+esc(x.display_name)+'</option>').join('');const bpSelect=document.getElementById('bpStaff');const priorBp=bpSelect.value;const bpRows=staffRows.filter(x=>x.is_bp===true);bpSelect.innerHTML='<option value="">未指定 BP</option>'+bpRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');bpSelect.value=bpRows.some(x=>String(x.id)===String(priorBp))?priorBp:'';const savedReviewer=localStorage.getItem(REVIEWER_LAST_KEY)||'';reviewerSelect.value=savedReviewer;reviewerLock.checked=localStorage.getItem(REVIEWER_LOCK_KEY)==='1';reviewerSelect.disabled=false;return staffRows.map(x=>x.display_name)}
 staffConfigLoaded=false;staffConfigLoading=null;
 async function ensureStaffConfig(force=false){if(staffConfigLoaded&&!force)return [];if(staffConfigLoading)return staffConfigLoading;staffConfigLoading=refreshStaffConfig().then(x=>(staffConfigLoaded=true,x)).finally(()=>staffConfigLoading=null);return staffConfigLoading}
 async function loadCurrentProfile(){const id=await rpc('current_staff_id');if(!id)throw new Error('帳號尚未綁定員工資料，請聯絡管理員');currentStaffId=String(id);try{currentRole=String(await rpc('current_staff_role')||'recorder')}catch(e){currentRole='recorder'}await ensureStaffConfig(true)}
@@ -913,22 +924,53 @@ function importGetNote(lines) {
   const first=String(lines[i]).replace(/^\s*(?:備註|备注|註記|注记)\s*[:：]\s*/, '').trim();
   return [first,...lines.slice(i+1)].filter(Boolean).join('\n').trim();
 }
-function importFindStaffFuzzy(name, candidates) {
-  const simpToTrad={'鸣':'鳴','铭':'名','銘':'名','宪':'憲','财':'財','罗':'羅','涂':'塗','刘':'劉','龙':'龍','马':'馬','万':'萬','叶':'葉','陈':'陳','杨':'楊','赵':'趙','吴':'吳','郑':'鄭','张':'張','黄':'黃','孙':'孫','许':'許','谢':'謝','苏':'蘇','冯':'馮','邓':'鄧','吕':'呂','周':'週','钟':'鍾','严':'嚴','龚':'龔','庄':'莊','台':'臺','发':'發','后':'後','里':'裡','余':'餘','范':'範','云':'雲','东':'東','乐':'樂','国':'國','华':'華','伟':'偉','杰':'傑','涛':'濤','强':'強','军':'軍','宁':'寧','洁':'潔','静':'靜','丽':'麗','艳':'艷','秀':'秀','娟':'娟','兰':'蘭','凤':'鳳','荣':'榮','贵':'貴','宝':'寶','庆':'慶','诚':'誠','贤':'賢','聪':'聰','艺':'藝','业':'業','开':'開','关':'關','门':'門','东':'東','晓':'曉','阳':'陽','明':'明','国':'國'};
-  // 姓名別名：簡繁字先標準化，再處理使用者指定的同名別稱。
-  // 沈智與阿智視為同一人；羅/罗、劉/刘已由 simpToTrad 統一。
-  const norm=v=>{
-    let value=Array.from(String(v||'').trim().replace(/[\s·._-]/g,'')).map(ch=>simpToTrad[ch]||ch).join('').toLowerCase();
-    value=value.replace(/沈智/g,'阿智');
-    return value;
-  };
-  const key=norm(name);
-  if(!key)return {match:null,matches:[]};
-  const matches=candidates.filter(x=>norm(x.display_name).includes(key));
-  if(matches.length===1)return {match:matches[0],matches};
-  const exact=candidates.filter(x=>norm(x.display_name)===key);
-  return {match:exact.length===1?exact[0]:null,matches:exact.length?exact:matches};
+function importNormalizeStaffName(v) {
+  let value=Array.from(String(v||'').trim().replace(/[\s·._-]/g,'')).map(ch=>staffNameCharMap[ch]||ch).join('').toLowerCase();
+  return value;
 }
+function importFindStaffFuzzy(name, candidates) {
+  const key=importNormalizeStaffName(name);
+  if(!key)return {match:null,matches:[]};
+  const active=(candidates||[]).filter(x=>x && x.is_active!==false);
+  const exact=[];
+  for(const person of active){
+    const names=[person.display_name,...staffAliasRows.filter(a=>String(a.staff_id)===String(person.id)&&a.is_active!==false).map(a=>a.alias_name)];
+    if(names.some(n=>importNormalizeStaffName(n)===key))exact.push(person);
+  }
+  const uniqueExact=[...new Map(exact.map(x=>[String(x.id),x])).values()];
+  if(uniqueExact.length===1)return {match:uniqueExact[0],matches:uniqueExact};
+  if(uniqueExact.length>1)return {match:null,matches:uniqueExact};
+  const fuzzy=[];
+  for(const person of active){
+    const names=[person.display_name,...staffAliasRows.filter(a=>String(a.staff_id)===String(person.id)&&a.is_active!==false).map(a=>a.alias_name)];
+    if(names.some(n=>{const k=importNormalizeStaffName(n);return k.includes(key)||key.includes(k)}))fuzzy.push(person);
+  }
+  const uniqueFuzzy=[...new Map(fuzzy.map(x=>[String(x.id),x])).values()];
+  return {match:uniqueFuzzy.length===1?uniqueFuzzy[0]:null,matches:uniqueFuzzy};
+}
+async function refreshStaffNameMatchData(){
+  const data=await rpc('api_get_staff_name_match_data');
+  staffAliasRows=Array.isArray(data?.aliases)?data.aliases:[];
+  staffNameCharMap=data?.char_map&&typeof data.char_map==='object'?data.char_map:{};
+  renderStaffAliasManager();
+  return data;
+}
+function renderStaffAliasManager(){
+  const panel=document.getElementById('staffAliasManager');
+  if(!panel)return;
+  panel.style.display=currentRole==='admin'?'':'none';
+  if(currentRole!=='admin')return;
+  const target=document.getElementById('staffAliasTarget');
+  const prior=target.value;
+  target.innerHTML='<option value="">選擇正式人員</option>'+staffRows.filter(x=>x.is_active!==false&&x.is_bp!==true).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');
+  if(staffRows.some(x=>String(x.id)===String(prior)))target.value=prior;
+  const list=document.getElementById('staffAliasList');
+  list.innerHTML=staffAliasRows.length?staffAliasRows.map(a=>{const person=staffRows.find(x=>String(x.id)===String(a.staff_id));return '<div class="detail-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+esc(a.alias_name)+' → '+esc(person?.display_name||'未知人員')+'</span><button class="danger small" type="button" data-alias-delete="'+esc(a.id)+'">刪除</button></div>'}).join(''):'目前沒有額外別名';
+  list.querySelectorAll('[data-alias-delete]').forEach(btn=>btn.addEventListener('click',async()=>{try{btn.disabled=true;await rpc('api_delete_staff_name_alias',{p_alias_id:btn.dataset.aliasDelete});await refreshStaffNameMatchData();importSetMessage('別名已刪除。')}catch(e){alert('刪除失敗：'+e.message);btn.disabled=false}}));
+}
+document.getElementById('staffAliasAdd')?.addEventListener('click',async()=>{const staffId=document.getElementById('staffAliasTarget').value;const alias=document.getElementById('staffAliasInput').value.trim();if(!staffId||!alias)return alert('請選擇正式人員並輸入別名');try{await rpc('api_add_staff_name_alias',{p_staff_id:staffId,p_alias_name:alias});document.getElementById('staffAliasInput').value='';await refreshStaffNameMatchData();importSetMessage('別名已新增，下一次解析即可使用。')}catch(e){alert('新增別名失敗：'+e.message)}});
+document.getElementById('staffAliasRefresh')?.addEventListener('click',async()=>{try{await ensureStaffConfig(true);await refreshStaffNameMatchData();alert('姓名匹配資料已更新')}catch(e){alert(e.message)}});
+
 function importSplitAmounts(raw){return String(raw||'').replace(/[（(].*?[）)]/g,'').split(/[，,、]/).map(x=>x.trim()).filter(x=>x!=='').map(importParseAmount)}
 function importParseAssignedRound(raw, roundIndex, roundCount){
   const text=String(raw||'');
