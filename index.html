@@ -74,7 +74,7 @@ header .cash-head input[readonly]{background:#17243a;color:var(--green);border-c
   <section id="staffAliasManager" class="record" style="display:none;margin-top:14px">
     <div class="toolbar"><strong>姓名別名管理（僅管理員）</strong><button class="secondary small" type="button" id="staffAliasRefresh">重新載入</button></div>
     <div class="grid" style="margin-top:8px">
-      <div class="field"><label for="staffAliasTarget">正式人員</label><select id="staffAliasTarget"><option value="">選擇正式人員</option></select></div>
+      <div class="field"><label for="staffAliasTarget">正式人員／BP 人員</label><select id="staffAliasTarget"><option value="">選擇正式人員或 BP 人員</option></select></div>
       <div class="field"><label for="staffAliasInput">新增別名</label><input id="staffAliasInput" type="text" placeholder="輸入要辨識的姓名"></div>
     </div>
     <div class="actions"><button class="secondary" type="button" id="staffAliasAdd">新增別名</button></div>
@@ -968,13 +968,13 @@ function renderStaffAliasManager(){
   if(currentRole!=='admin')return;
   const target=document.getElementById('staffAliasTarget');
   const prior=target.value;
-  target.innerHTML='<option value="">選擇正式人員</option>'+staffRows.filter(x=>x.is_active!==false&&x.is_bp!==true).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');
+  target.innerHTML='<option value="">選擇正式人員或 BP 人員</option>'+staffRows.filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'">'+(x.is_bp===true?'[BP] ':'[記錄員] ')+esc(x.display_name)+'</option>').join('');
   if(staffRows.some(x=>String(x.id)===String(prior)))target.value=prior;
   const list=document.getElementById('staffAliasList');
-  list.innerHTML=staffAliasRows.length?staffAliasRows.map(a=>{const person=staffRows.find(x=>String(x.id)===String(a.staff_id));return '<div class="detail-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+esc(a.alias_name)+' → '+esc(person?.display_name||'未知人員')+'</span><button class="danger small" type="button" data-alias-delete="'+esc(a.id)+'">刪除</button></div>'}).join(''):'目前沒有額外別名';
+  list.innerHTML=staffAliasRows.length?staffAliasRows.map(a=>{const person=staffRows.find(x=>String(x.id)===String(a.staff_id));return '<div class="detail-row" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>'+esc(a.alias_name)+' → '+(person?.is_bp===true?'[BP] ':'')+esc(person?.display_name||'未知人員')+'</span><button class="danger small" type="button" data-alias-delete="'+esc(a.id)+'">刪除</button></div>'}).join(''):'目前沒有額外別名';
   list.querySelectorAll('[data-alias-delete]').forEach(btn=>btn.addEventListener('click',async()=>{try{btn.disabled=true;await rpc('api_delete_staff_name_alias',{p_alias_id:btn.dataset.aliasDelete});await refreshStaffNameMatchData();importSetMessage('別名已刪除。')}catch(e){alert('刪除失敗：'+e.message);btn.disabled=false}}));
 }
-document.getElementById('staffAliasAdd')?.addEventListener('click',async()=>{const staffId=document.getElementById('staffAliasTarget').value;const alias=document.getElementById('staffAliasInput').value.trim();if(!staffId||!alias)return alert('請選擇正式人員並輸入別名');try{await rpc('api_add_staff_name_alias',{p_staff_id:staffId,p_alias_name:alias});document.getElementById('staffAliasInput').value='';await refreshStaffNameMatchData();importSetMessage('別名已新增，下一次解析即可使用。')}catch(e){alert('新增別名失敗：'+e.message)}});
+document.getElementById('staffAliasAdd')?.addEventListener('click',async()=>{const staffId=document.getElementById('staffAliasTarget').value;const alias=document.getElementById('staffAliasInput').value.trim();if(!staffId||!alias)return alert('請選擇正式人員或 BP 人員並輸入別名');try{await rpc('api_add_staff_name_alias',{p_staff_id:staffId,p_alias_name:alias});document.getElementById('staffAliasInput').value='';await refreshStaffNameMatchData();importSetMessage('別名已新增，下一次解析即可使用。')}catch(e){alert('新增別名失敗：'+e.message)}});
 document.getElementById('staffAliasRefresh')?.addEventListener('click',async()=>{try{await ensureStaffConfig(true);await refreshStaffNameMatchData();alert('姓名匹配資料已更新')}catch(e){alert(e.message)}});
 document.getElementById('staffAliasTabButton')?.addEventListener('click',async()=>{if(currentRole!=='admin')return;try{await ensureStaffConfig(true);await refreshStaffNameMatchData()}catch(e){alert('載入姓名別名失敗：'+e.message)}});
 
@@ -1128,7 +1128,7 @@ document.getElementById('importParseBtn').addEventListener('click', async () => 
     // 每次解析先清除舊 BP 選擇，避免沿用上一筆匯入的人員。
     document.getElementById('importBpStaff').value='';
     if(!parsed.bpName)throw new Error('缺少 BP 人員名稱。請使用「BP:姓名」格式，匹配成功後才能上傳。');
-    if(parsed.recorderEntries.length!==2)throw new Error('必須同時提供小玩家上桌及下桌的兩位人員（記錄員、覆核員），匹配成功後才能上傳。');
+    if(parsed.recorderEntries.length<1||parsed.recorderEntries.length>2)throw new Error('小玩家上桌及下桌目前支援 1 至 2 位人員，請檢查姓名及金額。');
     const candidates=(staffRows||[]).filter(x=>x.is_bp!==true&&x.is_active!==false);
     const matched=[];
     for(const entry of parsed.recorderEntries){
@@ -1141,9 +1141,8 @@ document.getElementById('importParseBtn').addEventListener('click', async () => 
     }
     parsed.recorderEntries.forEach((entry,i)=>entry.role=i===0?'記錄員':'覆核員');
     const reviewer=matched[1]||null;
-    if(!reviewer)throw new Error('覆核員未匹配成功，請檢查「小玩家上桌／下桌」第二位人員姓名。未匹配前不能上傳。');
     parsed.reviewer=reviewer;
-    document.getElementById('importReviewer').value=reviewer.display_name;
+    document.getElementById('importReviewer').value=reviewer?reviewer.display_name:'';
     const bpSelect=document.getElementById('importBpStaff');
     if(parsed.bpName){
       const bpMatch=importFindStaffFuzzy(parsed.bpName,(staffRows||[]).filter(x=>x.is_bp===true&&x.is_active!==false));
@@ -1157,7 +1156,7 @@ document.getElementById('importParseBtn').addEventListener('click', async () => 
     parsedTextImport=parsed;
     importRenderPreview(parsed);
     document.getElementById('importSubmitBtn').disabled=false;
-    importSetMessage('解析完成：'+matched.map((x,i)=>x.display_name+'（'+(i===0?'記錄員':'覆核員')+'）').join('、')+'。兩位人員將分別建立自己的上下桌損益紀錄；未填寫牌面／範本／位置等資料時，會以純損益方式記錄；BP 明細只歸第一位記錄員。'+(parsed.bpBalanceProfit!==null&&Math.round(parsed.bpBalanceProfit)!==Math.round(parsed.bpProfit)?' 注意：BP 上下桌差額與 BP 明細合計不一致，請核對。':''));
+    importSetMessage('解析完成：'+matched.map((x,i)=>x.display_name+'（'+(i===0?'記錄員':'覆核員')+'）').join('、')+'。'+(reviewer?'兩位人員將分別建立自己的上下桌損益紀錄。':'本筆只有一位小玩家，將只建立該人員的損益紀錄。')+'未填寫牌面／範本／位置等資料時，會以純損益方式記錄；BP 明細只歸第一位記錄員。'+(parsed.bpBalanceProfit!==null&&Math.round(parsed.bpBalanceProfit)!==Math.round(parsed.bpProfit)?' 注意：BP 上下桌差額與 BP 明細合計不一致，請核對。':''));
   } catch(e) {
     parsedTextImport=null;
     document.getElementById('importSubmitBtn').disabled=true;
@@ -1180,7 +1179,7 @@ document.getElementById('importSubmitBtn').addEventListener('click', async () =>
     const p=parsedTextImport;
     const bpStaffId=p.bpStaffId||document.getElementById('importBpStaff').value||'';
     if(!p.bpName||!bpStaffId)throw new Error('BP 人員尚未匹配成功，不能上傳。請重新解析並確認 BP 姓名。');
-    if(!p.recorderEntries||p.recorderEntries.length!==2||!p.recorderEntries[0].recorderId||!p.recorderEntries[1].recorderId)throw new Error('記錄員或覆核員尚未匹配成功，不能上傳。請重新解析並確認兩位人員姓名。');
+    if(!p.recorderEntries||p.recorderEntries.length<1||p.recorderEntries.length>2||!p.recorderEntries[0].recorderId||(p.recorderEntries.length===2&&!p.recorderEntries[1].recorderId))throw new Error('記錄員或覆核員尚未匹配成功，不能上傳。請重新解析並確認人員姓名。');
     const primary=p.recorderEntries[0];
     const secondary=p.recorderEntries[1]||null;
     const reviewer=secondary||null;
@@ -1205,7 +1204,7 @@ document.getElementById('importSubmitBtn').addEventListener('click', async () =>
         reviewerAssigned:primary.staff,schemaVersion:2,rounds:[]
       });
     }
-    if(groups.length===0)throw new Error('兩位小玩家的推桌損益皆為 0，且沒有 BP 牌局資料；沒有需要新增的紀錄。');
+    if(groups.length===0)throw new Error('小玩家推桌損益為 0，且沒有 BP 牌局資料；沒有需要新增的紀錄。');
     const btn=document.getElementById('importSubmitBtn');btn.disabled=true;btn.textContent='上傳中…';
     const result=await submitFormPost({action:'submitPending',records:groups},'pending');
     if(!result)throw new Error('上傳失敗，請查看錯誤訊息後重試');
