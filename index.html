@@ -1117,7 +1117,6 @@ document.getElementById('importSubmitBtn').addEventListener('click', async () =>
   try {
     if(!parsedTextImport)throw new Error('請先解析文字並預覽');
     if(!currentStaffId||!currentStaff)throw new Error('登入狀態失效，請重新登入');
-    if(currentRole!=='admin'&&parsedTextImport.recorderEntries.some(x=>String(x.recorderId)!==String(currentStaffId)))throw new Error('目前登入帳號不是管理員，不能代其他人建立紀錄');
     const p=parsedTextImport;
     const bpStaffId=p.bpStaffId||document.getElementById('importBpStaff').value||'';
     if(!p.bpName||!bpStaffId)throw new Error('BP 人員尚未匹配成功，不能上傳。請重新解析並確認 BP 姓名。');
