@@ -68,6 +68,17 @@ header .cash-head input[readonly]{background:#17243a;color:var(--green);border-c
   <div id="importPreview" style="margin-top:12px"></div>
   <div class="actions"><button class="primary" type="button" id="importSubmitBtn" disabled>確認並上傳資料</button></div>
 </section></div>
+<div id="passwordResetTab" class="tabpane"><section>
+  <h2 class="section-title">重設人員密碼</h2>
+  <p class="footnote">僅管理員可使用。選擇一般員工或 BP 人員，設定新的 6 位數登入密碼。重設後請安全地通知該人員。</p>
+  <div class="grid" style="margin-top:12px">
+    <div class="field full"><label for="passwordResetStaff">人員名單（包含 BP）</label><select id="passwordResetStaff"><option value="">選擇要重設密碼的人員</option></select></div>
+    <div class="field"><label for="passwordResetNew">新密碼（6 位數字）</label><input id="passwordResetNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="輸入新的 6 位數密碼"></div>
+    <div class="field"><label for="passwordResetConfirm">確認新密碼</label><input id="passwordResetConfirm" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="再次輸入新密碼"></div>
+  </div>
+  <div class="actions"><button class="primary" type="button" id="passwordResetSubmit">確認重設密碼</button><button class="secondary" type="button" id="passwordResetClear">清空</button></div>
+  <div id="passwordResetMessage" class="footnote" aria-live="polite"></div>
+</section></div>
 <div id="staffAliasTab" class="tabpane"><section>
   <h2 class="section-title">姓名別名管理</h2>
   <p class="footnote">管理姓名別名及辨識規則。新增或刪除後，所有員工下次解析文字時都會使用最新資料。</p>
@@ -81,7 +92,7 @@ header .cash-head input[readonly]{background:#17243a;color:var(--green);border-c
     <div id="staffAliasList" class="footnote" style="margin-top:8px">載入別名資料中…</div>
   </section>
 </section></div>
-</main><nav class="tabbar bottom iosbar" aria-label="主要分頁"><button class="tab active" data-tab="importTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v4h16v-4"/></svg><span>文字匯入</span></button><button class="tab" data-tab="historyTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>歷史紀錄</span></button><button class="tab" data-tab="profitTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 5-7"/><path d="M16 6h3v3"/></svg><span>損益列表</span></button><button class="tab" id="staffAliasTabButton" data-tab="staffAliasTab" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.2 2.4-5 6-5s6 1.8 6 5M17 8h4M19 6v4M16 15h5M16 19h5"/></svg><span>姓名管理</span></button><button class="tab" data-tab="recordTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7h-6v7H3z"/></svg><span>記錄頁</span></button><button class="tab" data-tab="reviewTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l2 2h3v15H4V6h3z"/><path d="M8 11h8M8 15h5M8 8h8"/><path d="m15 17 2 2 4-4"/></svg><span>覆核</span></button></nav><script>
+</main><nav class="tabbar bottom iosbar" aria-label="主要分頁"><button class="tab active" data-tab="importTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v4h16v-4"/></svg><span>文字匯入</span></button><button class="tab" data-tab="historyTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>歷史紀錄</span></button><button class="tab" data-tab="profitTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 5-7"/><path d="M16 6h3v3"/></svg><span>損益列表</span></button><button class="tab" id="passwordResetTabButton" data-tab="passwordResetTab" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>重設密碼</span></button><button class="tab" id="staffAliasTabButton" data-tab="staffAliasTab" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.2 2.4-5 6-5s6 1.8 6 5M17 8h4M19 6v4M16 15h5M16 19h5"/></svg><span>姓名管理</span></button><button class="tab" data-tab="recordTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7h-6v7H3z"/></svg><span>記錄頁</span></button><button class="tab" data-tab="reviewTab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l2 2h3v15H4V6h3z"/><path d="M8 11h8M8 15h5M8 8h8"/><path d="m15 17 2 2 4-4"/></svg><span>覆核</span></button></nav><script>
 const KEY='tableNotesV2',URLKEY='tableNotesSheetUrl';
 let staffRows=[]; // Must exist before the first render() call
 let staffAliasRows=[];
@@ -730,7 +741,7 @@ function asArray(v){if(Array.isArray(v))return v;if(v&&Array.isArray(v.items))re
 async function rpc(name,args={}){const {data,error}=await sb.rpc(name,args);if(error)throw error;return data}
 function toRound(row){return {id:String(row.id||row.legacy_round_id||('R'+Math.random().toString(36).slice(2))),bpStaffId:row.bp_staff_id||'',created:row.created_at||'',estimatedStop:row.estimated_stop??'',playPosition:row.play_position??'',stop:row.actual_stop??'',tigerSmall:row.tiger_small??'',tigerBig:row.tiger_big??'',small7:row.small7??'',big7:row.big7??'',super7:row.super7??'',bigSide:row.big_side??'',bigSideEv:row.big_side_ev??'',side:row.push_side??'',bpSide:row.bp_push_side??'',note:row.note??'','撲克牌點數花色':row.cards??''}}
 async function toGroup(row){const raw=await rpc('api_get_group_rounds',{p_group_id:row.id});const rounds=asArray(raw).map(toRound);let legacyBpId=null,groupMeta=null;try{const q=await rpc('api_get_group_recorder_meta',{p_group_id:row.id});groupMeta=q||null;legacyBpId=q?.bp_staff_id||null}catch(e){}if(legacyBpId)rounds.forEach(r=>{if(!r.bpStaffId)r.bpStaffId=legacyBpId});const recorder=staffRows.find(x=>String(x.id)===String(groupMeta?.recorder_id||row.recorder_id));return {id:String(row.id),groupId:String(row.id),created:row.created_at||row.submitted_at||'',staff:recorder?.display_name||row.recorder_name||'',recorderId:groupMeta?.recorder_id||row.recorder_id||'',recorderPushSide:Number(groupMeta?.recorder_push_side||0),groupNote:groupMeta?.recorder_note||'',recorderNickname:row.recorder_nickname||'',table:row.table_name||'',template:row.template||'',align:row.align||'',reviewerAssigned:row.reviewer_name||'',assignedReviewerId:row.assigned_reviewer_id||'',reviewNote:row.review_note||'',reviewer:row.reviewed_by_name||'',reviewedAt:row.reviewed_at||'',reviewed:row.status==='completed',uploaded:row.status==='completed',status:row.status,rounds,schemaVersion:2}}
-async function refreshStaffConfig(){staffRows=asArray(await rpc('api_get_staff'));await refreshStaffNameMatchData();const sheetsExportButton=document.getElementById('historyExportSheets');if(sheetsExportButton)sheetsExportButton.style.display=currentRole==='admin'?'':'none';loadStaffConfig(staffRows.filter(x=>x.is_bp!==true).map(x=>x.display_name));const mine=staffRows.find(x=>x.id===currentStaffId);if(!mine)throw new Error('目前登入帳號尚未綁定有效員工資料');currentStaff=mine;const identity=document.getElementById('currentStaffDisplay');if(identity){identity.textContent=mine.nickname_id||mine.display_name||'已登入';identity.title='登入人員：'+(mine.display_name||'')+(mine.nickname_id?'（ID：'+mine.nickname_id+'）':'');}staffSelect.innerHTML='<option value="">人員</option><option value="'+esc(mine.display_name)+'">'+esc(mine.display_name)+'</option>';staffSelect.value=mine.display_name;staffSelect.disabled=true;staffSelect.title='登入身份：'+mine.display_name;const reviewerRows=staffRows.filter(x=>x.is_bp!==true);reviewerSelect.innerHTML='<option value="">未指定</option>'+reviewerRows.map(x=>'<option value="'+esc(x.display_name)+'">'+esc(x.display_name)+'</option>').join('');const bpSelect=document.getElementById('bpStaff');const priorBp=bpSelect.value;const bpRows=staffRows.filter(x=>x.is_bp===true);bpSelect.innerHTML='<option value="">未指定 BP</option>'+bpRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');bpSelect.value=bpRows.some(x=>String(x.id)===String(priorBp))?priorBp:'';const savedReviewer=localStorage.getItem(REVIEWER_LAST_KEY)||'';reviewerSelect.value=savedReviewer;reviewerLock.checked=localStorage.getItem(REVIEWER_LOCK_KEY)==='1';reviewerSelect.disabled=false;return staffRows.map(x=>x.display_name)}
+async function refreshStaffConfig(){staffRows=asArray(await rpc('api_get_staff'));await refreshStaffNameMatchData();const sheetsExportButton=document.getElementById('historyExportSheets');if(sheetsExportButton)sheetsExportButton.style.display=currentRole==='admin'?'':'none';const passwordResetTabButton=document.getElementById('passwordResetTabButton');if(passwordResetTabButton)passwordResetTabButton.style.display=currentRole==='admin'?'':'none';loadStaffConfig(staffRows.filter(x=>x.is_bp!==true).map(x=>x.display_name));const mine=staffRows.find(x=>x.id===currentStaffId);if(!mine)throw new Error('目前登入帳號尚未綁定有效員工資料');currentStaff=mine;const identity=document.getElementById('currentStaffDisplay');if(identity){identity.textContent=mine.nickname_id||mine.display_name||'已登入';identity.title='登入人員：'+(mine.display_name||'')+(mine.nickname_id?'（ID：'+mine.nickname_id+'）':'');}staffSelect.innerHTML='<option value="">人員</option><option value="'+esc(mine.display_name)+'">'+esc(mine.display_name)+'</option>';staffSelect.value=mine.display_name;staffSelect.disabled=true;staffSelect.title='登入身份：'+mine.display_name;const reviewerRows=staffRows.filter(x=>x.is_bp!==true);reviewerSelect.innerHTML='<option value="">未指定</option>'+reviewerRows.map(x=>'<option value="'+esc(x.display_name)+'">'+esc(x.display_name)+'</option>').join('');const bpSelect=document.getElementById('bpStaff');const priorBp=bpSelect.value;const bpRows=staffRows.filter(x=>x.is_bp===true);bpSelect.innerHTML='<option value="">未指定 BP</option>'+bpRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');bpSelect.value=bpRows.some(x=>String(x.id)===String(priorBp))?priorBp:'';const savedReviewer=localStorage.getItem(REVIEWER_LAST_KEY)||'';reviewerSelect.value=savedReviewer;reviewerLock.checked=localStorage.getItem(REVIEWER_LOCK_KEY)==='1';reviewerSelect.disabled=false;return staffRows.map(x=>x.display_name)}
 staffConfigLoaded=false;staffConfigLoading=null;
 async function ensureStaffConfig(force=false){if(staffConfigLoaded&&!force)return [];if(staffConfigLoading)return staffConfigLoading;staffConfigLoading=refreshStaffConfig().then(x=>(staffConfigLoaded=true,x)).finally(()=>staffConfigLoading=null);return staffConfigLoading}
 async function loadCurrentProfile(){const id=await rpc('current_staff_id');if(!id)throw new Error('帳號尚未綁定員工資料，請聯絡管理員');currentStaffId=String(id);try{currentRole=String(await rpc('current_staff_role')||'recorder')}catch(e){currentRole='recorder'}await ensureStaffConfig(true)}
@@ -975,6 +986,59 @@ function renderStaffAliasManager(){
   list.querySelectorAll('[data-alias-delete]').forEach(btn=>btn.addEventListener('click',async()=>{try{btn.disabled=true;await rpc('api_delete_staff_name_alias',{p_alias_id:btn.dataset.aliasDelete});await refreshStaffNameMatchData();importSetMessage('別名已刪除。')}catch(e){alert('刪除失敗：'+e.message);btn.disabled=false}}));
 }
 document.getElementById('staffAliasAdd')?.addEventListener('click',async()=>{const staffId=document.getElementById('staffAliasTarget').value;const alias=document.getElementById('staffAliasInput').value.trim();if(!staffId||!alias)return alert('請選擇正式人員或 BP 人員並輸入別名');try{await rpc('api_add_staff_name_alias',{p_staff_id:staffId,p_alias_name:alias});document.getElementById('staffAliasInput').value='';await refreshStaffNameMatchData();importSetMessage('別名已新增，下一次解析即可使用。')}catch(e){alert('新增別名失敗：'+e.message)}});
+let passwordResetAccountMap = {};
+function renderPasswordResetStaff(){
+  const select=document.getElementById('passwordResetStaff');if(!select)return;
+  const prior=select.value;
+  const rows=(staffRows||[]).filter(x=>x.is_active!==false);
+  select.innerHTML='<option value="">選擇要重設密碼的人員</option>'+rows.map(x=>{const account=passwordResetAccountMap[String(x.id)]||'尚未綁定帳號';return '<option value="'+esc(x.id)+'">'+(x.is_bp===true?'[BP] ':'[記錄員] ')+esc(x.display_name)+'（'+esc(account)+'）</option>'}).join('');
+  if(rows.some(x=>String(x.id)===String(prior)))select.value=prior;
+}
+function passwordResetMessage(message,isError=false){const el=document.getElementById('passwordResetMessage');if(el){el.textContent=message||'';el.style.color=isError?'#ff8585':'var(--muted)'}}
+document.getElementById('passwordResetTabButton')?.addEventListener('click',async()=>{
+  if(currentRole!=='admin')return;
+  try{
+    await ensureStaffConfig(true);
+    const {data,error}=await sb.functions.invoke('admin-reset-staff-password',{body:{action:'list_accounts'}});
+    if(error){let detail='';try{detail=await error.context?.text?.()}catch(_){}throw new Error(error.message+(detail?'：'+detail:''));}
+    if(!data||data.ok!==true)throw new Error(data?.message||'無法取得人員登入帳號');
+    passwordResetAccountMap={};
+    (data.accounts||[]).forEach(item=>{passwordResetAccountMap[String(item.staff_id)]=item.account||'尚未綁定帳號'});
+    renderPasswordResetStaff();
+    passwordResetMessage('人員名單及登入帳號已更新。');
+  }
+  catch(e){passwordResetMessage('載入人員名單失敗：'+(e.message||e),true);}
+});
+document.getElementById('passwordResetStaff')?.addEventListener('focus',renderPasswordResetStaff);
+['passwordResetNew','passwordResetConfirm'].forEach(id=>document.getElementById(id)?.addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)}));
+document.getElementById('passwordResetClear')?.addEventListener('click',()=>{
+  document.getElementById('passwordResetStaff').value='';
+  document.getElementById('passwordResetNew').value='';
+  document.getElementById('passwordResetConfirm').value='';
+  passwordResetMessage('');
+});
+document.getElementById('passwordResetSubmit')?.addEventListener('click',async()=>{
+  if(currentRole!=='admin')return passwordResetMessage('只有管理員可以重設密碼。',true);
+  const staffId=document.getElementById('passwordResetStaff').value;
+  const newPassword=document.getElementById('passwordResetNew').value;
+  const confirmPassword=document.getElementById('passwordResetConfirm').value;
+  if(!staffId)return passwordResetMessage('請先選擇人員。',true);
+  if(!/^\d{6}$/.test(newPassword))return passwordResetMessage('新密碼必須是 6 位數字。',true);
+  if(newPassword!==confirmPassword)return passwordResetMessage('兩次輸入的密碼不一致。',true);
+  const target=staffRows.find(x=>String(x.id)===String(staffId));
+  if(!target||target.is_active===false)return passwordResetMessage('選擇的人員不存在或已停用，請重新載入名單。',true);
+  const label=(target.is_bp===true?'BP ':'')+(target.display_name||'該人員');
+  if(!confirm('確定將「'+(target.display_name||'該人員')+'」的登入密碼重設為新密碼？'))return;
+  const button=document.getElementById('passwordResetSubmit');button.disabled=true;passwordResetMessage('正在重設 '+label+' 的密碼…');
+  try{
+    const {data,error}=await sb.functions.invoke('admin-reset-staff-password',{body:{staff_id:staffId,new_password:newPassword}});
+    if(error){let detail='';try{detail=await error.context?.text?.()}catch(_){}throw new Error((data&&data.message)||error.message+(detail?'：'+detail:''));}
+    if(!data||data.ok!==true)throw new Error(data?.message||'伺服器未確認重設成功');
+    document.getElementById('passwordResetNew').value='';document.getElementById('passwordResetConfirm').value='';
+    passwordResetMessage(label+' 的密碼已成功重設。請透過安全方式通知本人。');
+  }catch(e){passwordResetMessage('重設失敗：'+(e.message||e),true)}
+  finally{button.disabled=false;}
+});
 document.getElementById('staffAliasRefresh')?.addEventListener('click',async()=>{try{await ensureStaffConfig(true);await refreshStaffNameMatchData();alert('姓名匹配資料已更新')}catch(e){alert(e.message)}});
 document.getElementById('staffAliasTabButton')?.addEventListener('click',async()=>{if(currentRole!=='admin')return;try{await ensureStaffConfig(true);await refreshStaffNameMatchData()}catch(e){alert('載入姓名別名失敗：'+e.message)}});
 
