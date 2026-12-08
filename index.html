@@ -1056,8 +1056,8 @@ function importSplitAmounts(raw){
 }
 function importParseAssignedRound(raw, roundIndex, roundCount){
   const text=String(raw||'');
-  const explicit=text.match(/[（(]\s*第?\s*([一二兩两1-2])\s*把[^）)]*[）)]/);
-  if(explicit){const n=({'一':1,'二':2,'兩':2,'两':2,'1':1,'2':2})[explicit[1]];return n-1===roundIndex?importParseAmount(text):0}
+  const explicit=text.match(/[（(]\s*第?\s*([一二三兩两1-3])\s*把[^）)]*[）)]/);
+  if(explicit){const n=({'一':1,'二':2,'兩':2,'两':2,'三':3,'1':1,'2':2,'3':3})[explicit[1]];return n-1===roundIndex?importParseAmount(text):0}
   const vals=importSplitAmounts(text);
   if(vals.length>1)return Number(vals[roundIndex]||0);
   return roundIndex===0?importParseAmount(text):0;
@@ -1099,11 +1099,11 @@ function importParseFixedText(raw) {
   const evValues=importSplitAmounts(evRaw.replace(/%/g,''));
   const evNum=evValues.length?evValues[0]:(evRaw.trim()===''?null:importParseAmount(evRaw.replace(/%/g,'')));
   const bpPush=importParseAmount(getBp('BP推桌','BP推桌輸贏','BP推桌输赢','庄闲推桌','莊閒推桌'));
-  let roundCount=1;
-  // 任一逐局欄位（包含大注莊閒或 EV）出現兩個金額，就建立兩局。
-  if(fieldDefs.some(([id])=>importSplitAmounts(rawFields[id]).length>1)
-    || importSplitAmounts(bigSideRaw).length>1
-    || evValues.length>1) roundCount=2;
+  // 逐局欄位有幾筆金額，就建立幾局；目前支援最多三局。
+  // 例如：小6: -30000，-29000，-30000；7殺6: -15000，-15000，-15000。
+  const perRoundValueCounts=[...fieldDefs.map(([id])=>importSplitAmounts(rawFields[id]).length),importSplitAmounts(bigSideRaw).length,evValues.length];
+  const roundCount=Math.max(1,...perRoundValueCounts);
+  if(roundCount>3)throw new Error('目前文字匯入最多支援三局，請檢查逐局下注金額是否超過三筆。');
   const rounds=Array.from({length:roundCount},(_,i)=>{
     const r={
       tigerSmall:importParseAssignedRound(rawFields.tigerSmall,i,roundCount),
