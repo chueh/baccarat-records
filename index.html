@@ -1309,7 +1309,7 @@ document.getElementById('importParseBtn').addEventListener('click', async () => 
     if(!getSelectedCasino())throw new Error('請先選擇賭場。');
     // 每次解析先清除舊 BP 選擇，避免沿用上一筆匯入的人員。
     document.getElementById('importBpStaff').value='';
-    if(!parsed.bpName)throw new Error('缺少 BP 人員名稱。請使用「BP:姓名」格式，匹配成功後才能上傳。');
+    // BP 不再做模糊比對或角色驗證；只嘗試用正式姓名取得 ID，找不到也不阻擋匯入。
     if(parsed.recorderEntries.length<1||parsed.recorderEntries.length>2)throw new Error('小玩家上桌及下桌目前支援 1 至 2 位人員，請檢查姓名及金額。');
     const candidates=(staffRows||[]).filter(x=>x.is_active!==false);
     const matched=[];
@@ -1326,19 +1326,20 @@ document.getElementById('importParseBtn').addEventListener('click', async () => 
     parsed.reviewer=reviewer;
     document.getElementById('importReviewer').value=reviewer?reviewer.display_name:'';
     const bpSelect=document.getElementById('importBpStaff');
-    if(parsed.bpName){
-      const bpMatch=importFindStaffFuzzy(parsed.bpName,(staffRows||[]).filter(x=>x.is_active!==false));
-      if(!bpMatch.match)throw new Error('BP 人員「'+parsed.bpName+'」'+(bpMatch.matches.length?'比對到多位 BP 人員':'找不到有效 BP 人員')+'。請修正 BP 姓名；未匹配成功不能上傳。');
-      bpSelect.value=bpMatch.match.id;
-    }
-    if(!bpSelect.value)throw new Error('BP 人員未匹配成功。請確認「BP:姓名」是否正確；未匹配前不能上傳。');
-    parsed.bpStaffId=bpSelect.value||'';
+    // BP 依資料庫正式姓名及管理員維護的別名進行模糊比對；不限制 is_bp 角色，
+    // 因為新格式以玩家欄位順序決定小玩家／BP 身分。必須唯一匹配，確保損益歸屬正確。
+    if(!String(parsed.bpName||'').trim())throw new Error('缺少 BP 姓名，無法判斷 BP 損益歸屬。');
+    const bpFound=importFindStaffFuzzy(parsed.bpName,candidates);
+    if(!bpFound.match)throw new Error('BP 人員「'+parsed.bpName+'」'+(bpFound.matches.length?'比對到多位人員：'+bpFound.matches.map(x=>x.display_name).join('、'):'找不到資料庫人員')+'，請到「姓名別名管理」新增或修正別名後重新解析；未成功匹配前不能上傳，以免損益記到錯誤人員。');
+    parsed.bpStaffId=String(bpFound.match.id);
+    parsed.bpStaff=bpFound.match.display_name;
+    bpSelect.value=parsed.bpStaffId;
     const indicatorAndNote=[parsed.indicatorPosition?'指標牌位置：'+parsed.indicatorPosition:'',parsed.note?'備註：'+parsed.note:''].filter(Boolean).join('\n');
     parsed.groupNote=indicatorAndNote;
     parsedTextImport=parsed;
     importRenderPreview(parsed);
     document.getElementById('importSubmitBtn').disabled=false;
-    importSetMessage('格式解析完成：'+matched.map((x,i)=>x.display_name+'（'+(i===0?'小玩家':'第二位玩家')+'）').join('、')+'；BP：'+(bpSelect.options[bpSelect.selectedIndex]?.text||parsed.bpName)+'。不需要再手動確認人員，選擇賭場後即可上傳。'+(parsed.importFormat==='player_bp'?'小玩家依上/下桌差額記錄；推桌輸贏兩筆時依序歸小玩家、BP，單筆時歸 BP；邊注及大注歸第二位 BP。':'BP 明細只歸第一位記錄員。')+(parsed.bpBalanceProfit!==null&&Math.round(parsed.bpBalanceProfit)!==Math.round(parsed.bpProfit)?' 注意：BP 上下桌差額與 BP 明細合計不一致，請核對。':''));
+    importSetMessage('格式解析完成：'+matched.map((x,i)=>x.display_name+'（'+(i===0?'小玩家':'第二位玩家')+'）').join('、')+'；BP：'+parsed.bpName+'（匹配至 '+parsed.bpStaff+'）。BP 依資料庫別名模糊比對，不限制人員 is_bp 設定。'+(parsed.importFormat==='player_bp'?'小玩家依上/下桌差額記錄；推桌輸贏兩筆時依序歸小玩家、BP，單筆時歸 BP；邊注及大注歸第二位 BP。':'BP 明細只歸第一位記錄員。')+(parsed.bpBalanceProfit!==null&&Math.round(parsed.bpBalanceProfit)!==Math.round(parsed.bpProfit)?' 注意：BP 上下桌差額與 BP 明細合計不一致，請核對。':''));
   } catch(e) {
     parsedTextImport=null;
     document.getElementById('importSubmitBtn').disabled=true;
@@ -1367,8 +1368,7 @@ document.getElementById('importSubmitBtn').addEventListener('click', async () =>
     }
     const casinoName=getSelectedCasino();
     if(!CASINO_NAMES.includes(casinoName))throw new Error('請選擇有效的賭場。');
-    const bpStaffId=p.bpStaffId||document.getElementById('importBpStaff').value||'';
-    if(!p.bpName||!bpStaffId)throw new Error('BP 人員尚未匹配成功，不能上傳。請重新解析並確認 BP 姓名。');
+    const bpStaffId=p.bpStaffId||null; // BP 未匹配時允許 NULL，不阻擋上傳。
     if(!p.recorderEntries||p.recorderEntries.length<1||p.recorderEntries.length>2||!p.recorderEntries[0].recorderId||(p.recorderEntries.length===2&&!p.recorderEntries[1].recorderId))throw new Error('玩家姓名尚未匹配成功，不能上傳。請重新解析並確認姓名。');
     const primary=p.recorderEntries[0];
     const secondary=p.recorderEntries[1]||null;
