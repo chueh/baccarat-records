@@ -1133,7 +1133,11 @@ function importParsePlayerBpFormat(lines) {
   const explicitFields={};fieldDefs.forEach(([id])=>explicitFields[id]=importParseExplicitRoundAmounts(rawFields[id]));
   explicitFields.bigSide=importParseExplicitRoundAmounts(bigSideRaw);
   const bpPushRaw=get('推桌輸贏','推桌输赢','推桌損益','推桌损益');
-  const bpPush=importParseAmount(bpPushRaw);
+  // 新格式推桌輸贏：兩筆時依序為小玩家、BP；只有一筆時一律歸 BP。
+  const pushValues=importSplitAmounts(bpPushRaw);
+  if(pushValues.length>2)throw new Error('推桌輸贏最多只能填兩筆，順序為小玩家、BP。');
+  const smallPlayerPush=pushValues.length===2?pushValues[0]:null;
+  const bpPush=pushValues.length===2?pushValues[1]:(pushValues.length===1?pushValues[0]:0);
   const stopCount=importSplitAmounts(playPosition).length;
   const explicitRoundCount=Math.max(1,...Object.values(explicitFields).map(x=>x.roundCount));
   const roundCount=Math.max(1,stopCount,explicitRoundCount);
@@ -1153,10 +1157,12 @@ function importParsePlayerBpFormat(lines) {
   }));
   const bpProfit=rounds.reduce((a,r)=>a+r.tigerSmall+r.tigerBig+r.small7+r.big7+r.super7+r.bigSide+r.bpSide,0);
   const hasBpData=fieldDefs.some(([id])=>String(rawFields[id]||'').trim()!=='')||String(bigSideRaw).trim()!==''||bpPush!==0;
-  const recorderEntries=[{shortName:names[0],startingAmount:upVals[0],endingAmount:downVals[0],amount:smallProfit}];
+  // 若推桌輸贏有兩筆，第一筆明確記在小玩家；小玩家上/下桌差額仍保留供核對。
+  const smallPlayerRecordedProfit=smallPlayerPush!==null?smallPlayerPush:smallProfit;
+  const recorderEntries=[{shortName:names[0],startingAmount:upVals[0],endingAmount:downVals[0],amount:smallPlayerRecordedProfit}];
   const missing=[];
   // 新格式未提供桌號時允許空白，仍可用 BP 推桌或牌局明細建立紀錄。
-  return {table,cards,align,template,estimatedStop,playPosition,stop,remaining:'',reviewerName:'',bpName:names[1],rounds,bpPush,hasBpData,bigSideEv:null,bigSideEvRaw:'',recorderEntries,smallPlayerUp:get('上桌'),smallPlayerDown:get('剩餘'),smallPlayerProfit:smallProfit,bpUp,bpDown,bpBalanceProfit,bpProfit,note,indicatorPosition:'',missing,importFormat:'player_bp'};
+  return {table,cards,align,template,estimatedStop,playPosition,stop,remaining:'',reviewerName:'',bpName:names[1],rounds,bpPush,smallPlayerPush,hasBpData,bigSideEv:null,bigSideEvRaw:'',recorderEntries,smallPlayerUp:get('上桌'),smallPlayerDown:get('剩餘'),smallPlayerProfit:smallProfit,smallPlayerRecordedProfit,bpUp,bpDown,bpBalanceProfit,bpProfit,note,indicatorPosition:'',missing,importFormat:'player_bp'};
 }
 function importParseFixedText(raw) {
   const lines=String(raw||'').replace(/\r/g,'').split('\n');
@@ -1235,8 +1241,29 @@ function importFormatPreviewValue(value) {
   if (!Number.isFinite(n)) return String(value);
   return n.toLocaleString('en-US', { maximumFractionDigits: 12 });
 }
+function importCheckBalanceDiscrepancy(parsed) {
+  if (!parsed || parsed.importFormat !== 'player_bp') return [];
+  const checks = [];
+  const player = parsed.recorderEntries && parsed.recorderEntries[0];
+  if (player) {
+    const start = Math.abs(Number(player.startingAmount) || 0);
+    const balanceProfit = Number(parsed.smallPlayerProfit) || 0;
+    const recordedProfit = Number(parsed.smallPlayerRecordedProfit) || 0;
+    const difference = Math.abs(balanceProfit - recordedProfit);
+    const percent = start > 0 ? difference / start * 100 : (difference > 0 ? Infinity : 0);
+    if (percent > 50) checks.push({role:'小玩家', name:player.shortName, start, balanceProfit, recordedProfit, difference, percent, limit:50});
+  }
+  const bpStart = Math.abs(Number(parsed.bpUp) || 0);
+  const bpBalanceProfit = Number(parsed.bpBalanceProfit) || 0;
+  const bpDetailProfit = Number(parsed.bpProfit) || 0;
+  const bpDifference = Math.abs(bpBalanceProfit - bpDetailProfit);
+  const bpPercent = bpStart > 0 ? bpDifference / bpStart * 100 : (bpDifference > 0 ? Infinity : 0);
+  if (bpPercent > 300) checks.push({role:'BP', name:parsed.bpName || 'BP', start:bpStart, balanceProfit:bpBalanceProfit, recordedProfit:bpDetailProfit, difference:bpDifference, percent:bpPercent, limit:300});
+  return checks;
+}
+function importFormatPercent(value) { return Number.isFinite(value) ? value.toFixed(2) + '%' : '無法計算（上桌金額為 0）'; }
 function importRenderPreview(parsed) {
-  const rows=[['桌號',parsed.table],['人員角色',parsed.importFormat==='player_bp'?(parsed.recorderEntries[0].shortName+'（小玩家）／'+parsed.bpName+'（BP）'):parsed.recorderEntries.map((x,i)=>x.shortName+'（'+(i===0?'記錄員':'覆核員')+'）').join('、')],['各人上桌／下桌',parsed.recorderEntries.map(x=>x.shortName+' '+importFormatPreviewValue(x.startingAmount)+' / '+importFormatPreviewValue(x.endingAmount)).join('；')],['各人損益',parsed.recorderEntries.map(x=>x.shortName+' '+(x.amount>=0?'+':'')+importFormatPreviewValue(x.amount)).join('；')],['目標',parsed.cards],['範本',parsed.template],['估／停／出',[parsed.estimatedStop,parsed.playPosition,parsed.stop].join(' / ')],['縫',parsed.align],['指標牌位置',parsed.indicatorPosition],['BP 上桌／下桌',[parsed.bpUp,parsed.bpDown].join(' / ')],['BP 上下桌差額（核對用）',parsed.bpBalanceProfit===null?'未提供':(parsed.bpBalanceProfit>=0?'+':'')+importFormatPreviewValue(parsed.bpBalanceProfit)],['BP 明細合計（實際入帳）',parsed.bpProfit],['BP 人員',parsed.bpName],['BP 局數',parsed.rounds.length+' 局'],...parsed.rounds.flatMap((r,i)=>[['第'+(i+1)+'局 BP 小6／大6',r.tigerSmall+' / '+r.tigerBig],['第'+(i+1)+'局 BP 小7／大7／7殺6',r.small7+' / '+r.big7+' / '+r.super7],['第'+(i+1)+'局 BP 莊閒／EV',r.bigSide+' / '+(r.bigSideEv===null?'未提供':r.bigSideEv+'%')],['第'+(i+1)+'局 BP 推桌',r.bpSide]]),['備註',parsed.note||'無']];
+  const rows=[['桌號',parsed.table],['人員角色',parsed.importFormat==='player_bp'?(parsed.recorderEntries[0].shortName+'（小玩家）／'+parsed.bpName+'（BP）'):parsed.recorderEntries.map((x,i)=>x.shortName+'（'+(i===0?'記錄員':'覆核員')+'）').join('、')],['各人上桌／下桌',parsed.recorderEntries.map(x=>x.shortName+' '+importFormatPreviewValue(x.startingAmount)+' / '+importFormatPreviewValue(x.endingAmount)).join('；')],['各人損益',parsed.recorderEntries.map(x=>x.shortName+' '+(x.amount>=0?'+':'')+importFormatPreviewValue(x.amount)).join('；')],...(parsed.importFormat==='player_bp'?[['推桌輸贏分配',parsed.smallPlayerPush!==null?'小玩家 '+importFormatPreviewValue(parsed.smallPlayerPush)+'；BP '+importFormatPreviewValue(parsed.bpPush):(parsed.bpPush!==0?'單筆 '+importFormatPreviewValue(parsed.bpPush)+'（歸 BP）':'未提供')],['小玩家上下桌差額（核對用）',importFormatPreviewValue(parsed.smallPlayerProfit)]]:[]),['目標',parsed.cards],['範本',parsed.template],['估／停／出',[parsed.estimatedStop,parsed.playPosition,parsed.stop].join(' / ')],['縫',parsed.align],['指標牌位置',parsed.indicatorPosition],['BP 上桌／下桌',[parsed.bpUp,parsed.bpDown].join(' / ')],['BP 上下桌差額（核對用）',parsed.bpBalanceProfit===null?'未提供':(parsed.bpBalanceProfit>=0?'+':'')+importFormatPreviewValue(parsed.bpBalanceProfit)],['BP 明細合計（實際入帳）',parsed.bpProfit],['BP 人員',parsed.bpName],['BP 局數',parsed.rounds.length+' 局'],...parsed.rounds.flatMap((r,i)=>[['第'+(i+1)+'局 BP 小6／大6',r.tigerSmall+' / '+r.tigerBig],['第'+(i+1)+'局 BP 小7／大7／7殺6',r.small7+' / '+r.big7+' / '+r.super7],['第'+(i+1)+'局 BP 莊閒／EV',r.bigSide+' / '+(r.bigSideEv===null?'未提供':r.bigSideEv+'%')],['第'+(i+1)+'局 BP 推桌',r.bpSide]]),['備註',parsed.note||'無']];
   document.getElementById('importPreview').innerHTML='<div class="record"><strong>解析預覽</strong><div class="detail-grid" style="margin-top:8px">'+rows.map(([k,v])=>'<div class="detail-row"><span class="muted">'+esc(k)+'</span><strong> '+esc(importFormatPreviewValue(v))+'</strong></div>').join('')+'</div></div>';
 }
 function importPopulateStaffOptions() {
@@ -1311,7 +1338,7 @@ document.getElementById('importParseBtn').addEventListener('click', async () => 
     parsedTextImport=parsed;
     importRenderPreview(parsed);
     document.getElementById('importSubmitBtn').disabled=false;
-    importSetMessage('格式解析完成：'+matched.map((x,i)=>x.display_name+'（'+(i===0?'記錄員':'同桌人員')+'）').join('、')+'；BP：'+(bpSelect.options[bpSelect.selectedIndex]?.text||parsed.bpName)+'。不需要再手動確認人員，選擇賭場後即可上傳。'+(parsed.importFormat==='player_bp'?'小玩家只記錄上桌與剩餘差額，邊注及推桌輸贏均歸第二位 BP。':'BP 明細只歸第一位記錄員。')+(parsed.bpBalanceProfit!==null&&Math.round(parsed.bpBalanceProfit)!==Math.round(parsed.bpProfit)?' 注意：BP 上下桌差額與 BP 明細合計不一致，請核對。':''));
+    importSetMessage('格式解析完成：'+matched.map((x,i)=>x.display_name+'（'+(i===0?'記錄員':'同桌人員')+'）').join('、')+'；BP：'+(bpSelect.options[bpSelect.selectedIndex]?.text||parsed.bpName)+'。不需要再手動確認人員，選擇賭場後即可上傳。'+(parsed.importFormat==='player_bp'?'小玩家依上/下桌差額記錄；推桌輸贏兩筆時依序歸小玩家、BP，單筆時歸 BP；邊注及大注歸第二位 BP。':'BP 明細只歸第一位記錄員。')+(parsed.bpBalanceProfit!==null&&Math.round(parsed.bpBalanceProfit)!==Math.round(parsed.bpProfit)?' 注意：BP 上下桌差額與 BP 明細合計不一致，請核對。':''));
   } catch(e) {
     parsedTextImport=null;
     document.getElementById('importSubmitBtn').disabled=true;
@@ -1332,6 +1359,12 @@ document.getElementById('importSubmitBtn').addEventListener('click', async () =>
     if(!parsedTextImport)throw new Error('請先解析文字並預覽');
     if(!currentStaffId||!currentStaff)throw new Error('登入狀態失效，請重新登入');
     const p=parsedTextImport;
+    const discrepancyChecks=importCheckBalanceDiscrepancy(p);
+    if(discrepancyChecks.length){
+      const detail=discrepancyChecks.map(x=>x.role+'「'+x.name+'」：上桌 '+fmtNum(x.start)+'；上下桌損益 '+(x.balanceProfit>=0?'+':'')+fmtNum(x.balanceProfit)+'；明細損益 '+(x.recordedProfit>=0?'+':'')+fmtNum(x.recordedProfit)+'；差額 '+fmtNum(x.difference)+'（'+importFormatPercent(x.percent)+'，限制 '+x.limit+'%）').join('\n\n');
+      alert('上下桌金額與明細損益差異超過允許比例，本次禁止上傳。\n\n'+detail+'\n\n請重新確認原始文字及金額，再重新解析。');
+      throw new Error('金額核對未通過：小玩家差異不得超過上桌金額的 50%；BP 差異不得超過上桌金額的 300%。資料未上傳。');
+    }
     const casinoName=getSelectedCasino();
     if(!CASINO_NAMES.includes(casinoName))throw new Error('請選擇有效的賭場。');
     const bpStaffId=p.bpStaffId||document.getElementById('importBpStaff').value||'';
